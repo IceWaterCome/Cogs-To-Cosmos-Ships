@@ -160,9 +160,6 @@ final class ShipHud {
         hint(x, y, w, ShipsClient.INVENTORY, tr("cargo"), PAPER);
         hint(x, y + 12, w, ShipsClient.FIND_DOCK, tr("keys.nav"), PAPER);
         hint(other, y, w, ShipsClient.TRAVEL, tr("keys.launch"), ship.thrusterTier() > 0 ? PAPER : 0xFFACB7B8);
-        String status = !ship.hasAntiGravityEngine() ? "absent" : ship.antiGravityOn() ? "on" : "off";
-        hint(other, y + 12, w, ShipsClient.GRAVITY, tr("keys." + status),
-                ship.antiGravityOn() ? GREEN : ship.hasAntiGravityEngine() ? AMBER : 0xFFACB7B8);
     }
 
     private void hint(int x, int y, int w, KeyMapping binding, String label, int color) {
@@ -281,7 +278,6 @@ final class ShipHud {
         if (modules == null || tier != lastTier) {
             lastTier = tier;
             modules = new ItemStack[]{
-                    ModRegistries.ANTI_GRAVITY_ENGINE.get().getDefaultInstance(),
                     ModRegistries.LAUNCH_THRUSTERS.get(Mth.clamp(tier - 1, 0, 3)).get().getDefaultInstance(),
                     ModRegistries.LIFE_SUPPORT.get().getDefaultInstance(),
                     ModRegistries.NAVIGATION_SYSTEM.get().getDefaultInstance()};
@@ -289,9 +285,9 @@ final class ShipHud {
         String header = ship.tankTier() + ship.efficiencyTier() == 0 ? tr("systems")
                 : tr("tank") + " " + ship.tankTier() + "  " + tr("eco") + " " + ship.efficiencyTier();
         center(header, x + 53, y + 5, accent);
-        boolean[] active = {ship.hasAntiGravityEngine(), tier > 0, ship.hasLifeSupport(), ship.hasNavigation()};
-        for (int i = 0; i < 4; i++) {
-            int px = x + 9 + 24 * i;
+        boolean[] active = {tier > 0, ship.hasLifeSupport(), ship.hasNavigation()};
+        for (int i = 0; i < 3; i++) {
+            int px = x + 21 + 24 * i;
             g.fill(px - 1, y + 17, px + 17, y + 35, INK);
             g.renderItem(modules[i], px, y + 18);
             if (!active[i]) {
@@ -300,8 +296,8 @@ final class ShipHud {
                 g.fill(px, y + 18, px + 16, y + 34, 0xA0111719);
                 g.pose().popPose();
             }
-            g.fill(px + 2, y + 37, px + 14, y + 39, active[i] ? (i == 0 && !ship.antiGravityOn() ? AMBER : GREEN) : DIM);
-            center(i == 1 && tier > 0 ? "T" + tier : active[i] ? "+" : "-", px + 8, y + 44, active[i] ? PAPER : DIM);
+            g.fill(px + 2, y + 37, px + 14, y + 39, active[i] ? GREEN : DIM);
+            center(i == 0 && tier > 0 ? "T" + tier : active[i] ? "+" : "-", px + 8, y + 44, active[i] ? PAPER : DIM);
         }
     }
 
@@ -316,11 +312,11 @@ final class ShipHud {
             g.fill(cx - 45, 50, cx + 45, 53, INK);
             g.fill(cx - 45, 50, cx - 45 + Math.round(90 * progress), 53, accent);
         }
-        center(font.plainSubstrByWidth(label, available), cx, 39, data.grounded ? RED : accent);
+        center(font.plainSubstrByWidth(label, available), cx, 39, accent);
         if (!ship.dockName().isEmpty() && (data.dock != null || mode == ShipEntity.MODE_CLIMB)) {
             center(font.plainSubstrByWidth(ship.dockName(), 140), cx, mode == ShipEntity.MODE_CLIMB ? 56 : 50, PAPER);
         }
-        if (data.warning != null && !data.grounded) {
+        if (data.warning != null) {
             String warning = tr("warning." + data.warning);
             int color = data.critical() ? (ship.tickCount % 16 < 8 ? RED : PAPER) : AMBER;
             int y = compact && data.dock != null ? cy + 32 :

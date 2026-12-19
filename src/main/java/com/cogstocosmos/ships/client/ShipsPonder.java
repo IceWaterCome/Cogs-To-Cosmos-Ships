@@ -64,7 +64,6 @@ public final class ShipsPonder implements PonderPlugin {
         ModRegistries.SHIPS.forEach(model -> yard.add(model.item().getId()));
         helper.forComponents(yard).addStoryBoard("shipyard", ShipsPonder::shipyard);
         List<ResourceLocation> upgrades = new ArrayList<>();
-        upgrades.add(ModRegistries.ANTI_GRAVITY_ENGINE.getId());
         ModRegistries.LAUNCH_THRUSTERS.forEach(thruster -> upgrades.add(thruster.getId()));
         ModRegistries.FUEL_TANKS.forEach(item -> upgrades.add(item.getId()));
         ModRegistries.FUEL_EFFICIENCIES.forEach(item -> upgrades.add(item.getId()));
@@ -88,8 +87,7 @@ public final class ShipsPonder implements PonderPlugin {
         ModRegistries.BLUEPRINTS.forEach(bp -> tag.add(bp.getId()));
         tag.add(ModRegistries.SHIPYARD.getId()).add(ModRegistries.YARD_FRAME.getId());
         tag.add(ModRegistries.SHIP_DOCK.getId())
-                .add(ModRegistries.DOCK_PLATING.getId())
-                .add(ModRegistries.ANTI_GRAVITY_ENGINE.getId());
+                .add(ModRegistries.DOCK_PLATING.getId());
         ModRegistries.LAUNCH_THRUSTERS.forEach(thruster -> tag.add(thruster.getId()));
         ModRegistries.FUEL_TANKS.forEach(item -> tag.add(item.getId()));
         ModRegistries.FUEL_EFFICIENCIES.forEach(item -> tag.add(item.getId()));
@@ -162,12 +160,6 @@ public final class ShipsPonder implements PonderPlugin {
                 .text("Right-click it to board. Sneak and right-click to open its cargo and its fuel tank")
                 .pointAt(hull);
         scene.idle(90);
-        scene.overlay().showControls(hull, Pointing.DOWN, 60)
-                .withItem(stack(ModRegistries.ANTI_GRAVITY_ENGINE.get()));
-        scene.overlay().showText(90).placeNearTarget().colored(PonderPalette.RED).attachKeyFrame()
-                .text("On high-gravity planets, install the Anti-Gravity Engine at a dock, refuel and press the toggle key (default G)")
-                .pointAt(hull);
-        scene.idle(100);
         scene.addKeyframe();
         fly(scene, ship, ground, air, 30);
         scene.overlay().showText(100).placeNearTarget()
@@ -181,7 +173,7 @@ public final class ShipsPonder implements PonderPlugin {
         fly(scene, ship, air, ground, 40);
         scene.idle(30);
         scene.overlay().showText(90).placeNearTarget().attachKeyFrame()
-                .text("Anti-gravity consumes fuel while active. Launching to space also costs fuel and requires a Launch Thruster.")
+                .text("Flying uses no fuel. Launching to space costs fuel and requires a Launch Thruster.")
                 .pointAt(hull);
         scene.idle(100);
         scene.overlay().showControls(hull, Pointing.DOWN, 40).leftClick().whileSneaking();
@@ -316,12 +308,6 @@ public final class ShipsPonder implements PonderPlugin {
                 .pointAt(console);
         scene.idle(90);
 
-        scene.overlay().showControls(console, Pointing.DOWN, 80)
-                .withItem(stack(ModRegistries.ANTI_GRAVITY_ENGINE.get()));
-        scene.overlay().showText(80).placeNearTarget().attachKeyFrame()
-                .text("Toggle anti-gravity in flight (default G). It burns fuel and allows flight in strong gravity.")
-                .pointAt(hull);
-        scene.idle(90);
         scene.overlay().showControls(console, Pointing.DOWN, 90)
                 .withItem(stack(ModRegistries.LAUNCH_THRUSTERS.get(0).get()));
         scene.overlay().showText(90).placeNearTarget().attachKeyFrame()
@@ -351,7 +337,7 @@ public final class ShipsPonder implements PonderPlugin {
         scene.idle(100);
         scene.overlay().showControls(console, Pointing.DOWN, 90).withItem(stack(ModRegistries.FUEL_EFFICIENCIES.get(0).get()));
         scene.overlay().showText(90).placeNearTarget().attachKeyFrame()
-                .text("Efficiency tiers reduce launch and anti-gravity fuel use by 10% per tier.")
+                .text("Efficiency tiers reduce launch fuel use by 10% per tier.")
                 .pointAt(console);
         scene.idle(100);
         scene.markAsFinished();

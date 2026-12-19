@@ -100,7 +100,7 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
             g.renderComponentTooltip(font, List.of(name,
                     Component.translatable("gui.ctcships.ship.fuel_amount", fuel.getAmount(), ship.fuelCapacity()),
                     Component.translatable("gui.ctcships.ship.fuel_stats", ship.tankTier(), ship.efficiencyTier(),
-                            ship.launchCost(fuel), com.cogstocosmos.ships.entity.FuelEconomy.burnPerSecond(ship.efficiencyTier()))),
+                            ship.launchCost(fuel))),
                     mouseX, mouseY);
         }
     }

@@ -93,14 +93,6 @@ def textures():
         save(top, f"textures/block/{name}.png")
 
     # Upgrades
-    img = Image.new("RGBA", (16, 16))
-    d = ImageDraw.Draw(img)
-    d.ellipse((2, 2, 13, 13), fill=DARK + (255,), outline=STEEL + (255,))
-    d.ellipse((5, 5, 10, 10), fill=(140, 80, 220, 255), outline=(210, 170, 255, 255))
-    for p in ((7, 0), (8, 15), (0, 8), (15, 7)):
-        img.putpixel(p, (210, 170, 255, 255))
-    save(img, "textures/item/anti_gravity_engine.png")
-
     for tier, colour in TIERS.items():
         img = Image.new("RGBA", (16, 16))
         d = ImageDraw.Draw(img)
@@ -171,7 +163,7 @@ def models():
             "side": "ctcships:block/ship_dock_side"}})
     for block in ("dock_plating", "ship_dock"):
         write_json(ASSETS + f"models/item/{block}.json", {"parent": f"ctcships:block/{block}"})
-    items = ["anti_gravity_engine", "life_support", "navigation_system", "coordinate_card"] + [f"launch_thruster_tier_{t}" for t in TIERS]
+    items = ["life_support", "navigation_system", "coordinate_card"] + [f"launch_thruster_tier_{t}" for t in TIERS]
     for item in items:
         write_json(ASSETS + f"models/item/{item}.json",
                    {"parent": "minecraft:item/generated", "textures": {"layer0": f"ctcships:item/{item}"}})
@@ -195,8 +187,6 @@ def data():
     shaped("dock_plating", ["###", "#I#", "###"], {"#": "#ad_astra:steel_plates", "I": "minecraft:iron_ingot"}, 8)
     shaped("ship_dock", ["#R#", "#L#", "###"],
            {"#": "#ad_astra:steel_plates", "R": "minecraft:redstone", "L": "ad_astra:launch_pad"})
-    shaped("anti_gravity_engine", ["DYD", "YEY", "DYD"],
-           {"D": "#ad_astra:desh_plates", "Y": "minecraft:ender_eye", "E": "ad_astra:desh_engine"})
     shaped("life_support", ["#O#", "GDG", "#F#"], {"#": "#ad_astra:steel_plates", "O": "ad_astra:oxygen_gear",
                                                   "G": "ad_astra:gas_tank", "D": "ad_astra:oxygen_distributor",
                                                   "F": "ad_astra:fan"})
@@ -215,9 +205,7 @@ def lang():
     en = {
         "block.ctcships.ship_dock": "Ship Dock Console",
         "block.ctcships.dock_plating": "Dock Plating",
-        "item.ctcships.anti_gravity_engine": "Anti-Gravity Engine",
         "item.ctcships.life_support": "Life Support System",
-        "tooltip.ctcships.upgrade.anti_gravity_engine": "Toggle in flight. Burns 10 mB/s before efficiency upgrades.",
         "tooltip.ctcships.upgrade.launch_thruster": "Ship upgrade: launch to tier %s planets",
         "tooltip.ctcships.upgrade.life_support": "Ship upgrade: air and shelter for the pilot",
         "tooltip.ctcships.upgrade.install": "Install at a Ship Dock",
@@ -264,9 +252,7 @@ def lang():
     zh = {
         "block.ctcships.ship_dock": "船坞控制台",
         "block.ctcships.dock_plating": "船坞甲板",
-        "item.ctcships.anti_gravity_engine": "反重力引擎",
         "item.ctcships.life_support": "生命维持系统",
-        "tooltip.ctcships.upgrade.anti_gravity_engine": "驾驶时可开关，基础燃耗 10 mB/秒",
         "tooltip.ctcships.upgrade.launch_thruster": "飞船升级：可发射前往 %s 级星球",
         "tooltip.ctcships.upgrade.life_support": "飞船升级：为驾驶员提供空气和庇护",
         "tooltip.ctcships.upgrade.install": "在船坞安装",

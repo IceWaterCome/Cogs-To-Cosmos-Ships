@@ -44,12 +44,6 @@ public final class AdAstraTravel {
         return false;
     }
 
-    /** Gravity of the dimension in m/s^2: the planet's own, 9.807 for dimensions that are not Ad Astra planets. */
-    public static float gravity(Level level) {
-        Planet planet = PlanetApi.API.getPlanet(level);
-        return planet != null ? planet.gravity() : 9.807F;
-    }
-
     /**
      * Life support: people aboard a ship that has it are left alone by Ad Astra's oxygen, temperature and acid
      * rain (a listener that returns false cancels that tick's check).

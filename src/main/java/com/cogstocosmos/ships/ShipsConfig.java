@@ -15,7 +15,6 @@ public final class ShipsConfig {
     public static final ModConfigSpec.DoubleValue BRAKE_DECELERATION;
     public static final ModConfigSpec.DoubleValue GRIP;
     public static final ModConfigSpec.DoubleValue ACCELERATION;
-    public static final ModConfigSpec.DoubleValue ANTI_GRAVITY_THRESHOLD;
     public static final ModConfigSpec.IntValue DOCK_SCAN_RADIUS;
     public static final ModConfigSpec.IntValue DOCK_DIRECT_RANGE;
     public static final ModConfigSpec.DoubleValue ROLL_SPEED;
@@ -49,10 +48,6 @@ public final class ShipsConfig {
                 .defineInRange("grip", 0.25, 0.02, 1.0);
         ACCELERATION = b.comment("How fast sideways movement (A/D) reaches its speed, 0..1 of the difference per tick.")
                 .defineInRange("acceleration", 0.12, 0.01, 1.0);
-        ANTI_GRAVITY_THRESHOLD = b.comment(
-                        "Gravity (m/s^2, Ad Astra planet value) from which the ship needs the anti-gravity engine to",
-                        "hover and climb. Default: Venus (8.87), so Venus and Earth (9.807) need the upgrade.")
-                .defineInRange("antiGravityThreshold", 8.87, 0.0, 1000.0);
         ROLL_SPEED = b.comment("Roll speed with the roll keys (Q/E), in degrees per tick.")
                 .defineInRange("rollSpeed", 4.0, 0.5, 45.0);
         BANKING = b.comment("How much the ship rolls into a turn: degrees of roll per degree of mouse yaw. 0 = off.")

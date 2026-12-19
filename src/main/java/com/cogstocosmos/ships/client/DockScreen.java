@@ -188,13 +188,13 @@ public class DockScreen extends AbstractContainerScreen<DockMenu> {
 
     private void drawMount(GuiGraphics g, ShipEntity ship, Slot slot, UpgradeItem.Kind kind, int mx, int my) {
         boolean left = switch (kind) {
-            case LIFE_SUPPORT, NAVIGATION, ANTI_GRAVITY_ENGINE -> true;
+            case LIFE_SUPPORT, NAVIGATION -> true;
             default -> false;
         };
         int row = switch (kind) {
             case LIFE_SUPPORT, FUEL_EFFICIENCY -> 44;
             case NAVIGATION, LAUNCH_THRUSTER -> 83;
-            case ANTI_GRAVITY_ENGINE, FUEL_TANK -> 122;
+            case FUEL_TANK -> 122;
         };
         int x = slot.x + 8, y = slot.y + 8;
         boolean locked = kind == UpgradeItem.Kind.FUEL_TANK && !ship.canRemoveTank() && slot.hasItem();

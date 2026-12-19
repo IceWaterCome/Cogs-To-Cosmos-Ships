@@ -12,7 +12,6 @@ import net.minecraft.world.item.TooltipFlag;
 public class UpgradeItem extends Item {
     /** The ship has one slot per kind; the ordinal is the slot index. */
     public enum Kind {
-        ANTI_GRAVITY_ENGINE,
         LAUNCH_THRUSTER,
         LIFE_SUPPORT,
         NAVIGATION,

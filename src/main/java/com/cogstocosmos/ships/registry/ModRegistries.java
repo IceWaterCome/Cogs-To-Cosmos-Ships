@@ -117,8 +117,6 @@ public final class ModRegistries {
     public static final DeferredHolder<MenuType<?>, MenuType<DockMenu>> DOCK_MENU = MENUS.register("ship_dock",
             () -> IMenuTypeExtension.create(DockMenu::fromNetwork));
 
-    public static final DeferredItem<UpgradeItem> ANTI_GRAVITY_ENGINE = ITEMS.register("anti_gravity_engine",
-            () -> new UpgradeItem(UpgradeItem.Kind.ANTI_GRAVITY_ENGINE, 0, new Item.Properties()));
     public static final DeferredItem<UpgradeItem> LIFE_SUPPORT = ITEMS.register("life_support",
             () -> new UpgradeItem(UpgradeItem.Kind.LIFE_SUPPORT, 0, new Item.Properties()));
     public static final DeferredItem<UpgradeItem> NAVIGATION_SYSTEM = ITEMS.register("navigation_system",
@@ -172,7 +170,6 @@ public final class ModRegistries {
             BLUEPRINTS.forEach(bp -> event.accept(bp.get()));
             event.accept(SHIP_DOCK_ITEM.get());
             event.accept(DOCK_PLATING_ITEM.get());
-            event.accept(ANTI_GRAVITY_ENGINE.get());
             LAUNCH_THRUSTERS.forEach(thruster -> event.accept(thruster.get()));
             FUEL_TANKS.forEach(item -> event.accept(item.get()));
             FUEL_EFFICIENCIES.forEach(item -> event.accept(item.get()));

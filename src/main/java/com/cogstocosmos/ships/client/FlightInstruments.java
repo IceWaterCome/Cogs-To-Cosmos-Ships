@@ -24,7 +24,7 @@ final class FlightInstruments {
     float boot, pitch, bank, speed, speedRatio, heading, vertical, fuelRatio;
     int fuel, fuelCapacity;
     double clearance, offset, heightDelta, distance;
-    boolean aligned, grounded, landing;
+    boolean aligned, landing;
     String warning;
     String state;
     BlockPos dock;
@@ -62,7 +62,6 @@ final class FlightInstruments {
         fuelCapacity = Math.max(1, ship.fuelCapacity());
         fuelRatio = Mth.clamp((float) fuel / fuelCapacity, 0, 1);
         vertical = (float) ((ship.getY() - ship.yo) * 20);
-        grounded = ship.isGroundedByGravity() && ship.mode() == ShipEntity.MODE_NORMAL;
         dock = ship.dockTarget();
         if (dock != null) {
             offset = Math.hypot(dock.getX() + .5 - ship.getX(), dock.getZ() + .5 - ship.getZ());
@@ -84,7 +83,7 @@ final class FlightInstruments {
             case ShipEntity.MODE_DOCK -> "autopilot";
             case ShipEntity.MODE_ENTRY -> "entry";
             case ShipEntity.MODE_ORBIT -> "orbit";
-            default -> grounded ? "gravity" : ship.onGround() ? "landed" :
+            default -> ship.onGround() ? "landed" :
                     ship.isSinking() ? "descending" : ship.speed(1) < .03f ? "hovering" : "flying";
         };
 
@@ -94,14 +93,12 @@ final class FlightInstruments {
         warning = null;
         if (danger) {
             warning = "sink";
-        } else if (grounded) {
-            warning = "gravity";
         } else if (noLife) {
             warning = "life";
         } else if (clearance < 5 && vertical < -2 && !ship.onGround()) {
             warning = "ground";
-        } else if (!creative && ship.mode() == ShipEntity.MODE_NORMAL && (ship.thrusterTier() > 0 || ship.antiGravityOn())) {
-            if (ship.thrusterTier() > 0 && fuel < ship.launchCost(fluid)) {
+        } else if (!creative && ship.mode() == ShipEntity.MODE_NORMAL && ship.thrusterTier() > 0) {
+            if (fuel < ship.launchCost(fluid)) {
                 warning = "launch";
             } else if (fuelRatio < .2f) {
                 warning = "low";

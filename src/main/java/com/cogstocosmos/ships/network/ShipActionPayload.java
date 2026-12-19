@@ -21,7 +21,6 @@ public record ShipActionPayload(int action) implements CustomPacketPayload {
     public static final int DOCK_ABORT = 5;
     /** The dock autopilot gave up: something is in the way. */
     public static final int DOCK_BLOCKED = 6;
-    public static final int TOGGLE_GRAVITY = 7;
 
     public static final Type<ShipActionPayload> TYPE = new Type<>(CtcShips.id("ship_action"));
     public static final StreamCodec<ByteBuf, ShipActionPayload> STREAM_CODEC =
@@ -48,7 +47,6 @@ public record ShipActionPayload(int action) implements CustomPacketPayload {
             switch (payload.action) {
                 case LEAVE -> ship.leave(player);
                 case OPEN_INVENTORY -> ship.openMenu(player);
-                case TOGGLE_GRAVITY -> ship.toggleAntiGravity(player);
                 case TRAVEL -> {
                     if (ship.getControllingPassenger() == player) {
                         ship.requestTravel(player);

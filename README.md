@@ -71,7 +71,7 @@ and runs in `build/yard-run`. Check the Minecraft test report for a passed test.
 | 1 | Ship item and entity, six-axis flight with hover, third-person camera, cargo + fuel tank GUI, 3D model | done |
 | 2 | F: climb to the atmosphere edge, Ad Astra planet selection, travel with the ship | done |
 | 3 | Dock multiblock, upgrade items and installation, dock search key, recipes | done |
-| 4 | Upgrade effects: anti-gravity engine, launch thrusters (tiers 1-4, Ad Astra fuel cost), life support | done |
+| 4 | Upgrade effects: launch thrusters (tiers 1-4, Ad Astra fuel cost), life support | done |
 
 ## Controls
 
@@ -87,13 +87,12 @@ and runs in `build/yard-run`. Check the Minecraft test report for a passed test.
 | A / D | Strafe along the wings |
 | X (`key.ctcships.descend`) | Hold: brake, come level and sink straight down |
 | V (`key.ctcships.leave`) | Leave the ship |
-| G (`key.ctcships.gravity`) | Toggle anti-gravity, initially off. The HUD follows remapped G, I, J and F keys. |
 | I (`key.ctcships.inventory`) | Open cargo and fuel from the seat |
 | J (`key.ctcships.find_dock`) | Dock list: docks close by and on the ship's coordinate cards; choosing one starts the dock autopilot |
 | F (`key.ctcships.travel`) | Launch to space; again during the climb: cancel; at the top: reopen the planet selection |
 
 There is no climb/descend key: point the nose up to climb. Space and Shift do nothing in the ship (Shift does not
-dismount). With no key held the ship coasts to a stop and hovers. Normal flight uses no fuel unless anti-gravity is running. An empty ship in
+dismount). With no key held the ship coasts to a stop and hovers. Flying uses no fuel, on any planet: only a launch to space does. An empty ship in
 the air (the pilot left) comes level and sinks until it stands on the ground.
 
 Flight feel (all in `ShipEntity`, speeds in the `flight` config section):
@@ -157,7 +156,7 @@ Extra blocks outside the pattern are allowed. Expand older pads and reselect the
     C
 ```
 
-Right-clicking the console of a complete dock opens the dock GUI (`dock/DockMenu`): the six upgrade slots of
+Right-clicking the console of a complete dock opens the dock GUI (`dock/DockMenu`): the five upgrade slots of
 the ship standing on the pad (or hovering up to 3 blocks above it), one per upgrade kind.
 
 Drag an upgrade onto the highlighted socket on the 3D hull, or Shift-click it from your inventory.
@@ -173,17 +172,16 @@ leaves the pad.
 
 | Slot | Items | Effect |
 | --- | --- | --- |
-| Engine | `anti_gravity_engine` | Fly where gravity is at or above `antiGravityThreshold` (default 8.87 m/s^2: Venus and Earth, and every dimension that is not an Ad Astra planet). With the engine off the ship cannot leave the ground there, sinks if it is in the air, and cannot launch |
 | Thruster | `launch_thruster_tier_1` .. `_4` | Needed to launch at all (F); the planet selection lists, and the server accepts, planets up to that tier (Ad Astra: Moon 1, Mars 2, Venus and Mercury 3, Glacio 4) |
 | Life support | `life_support` | People aboard take no oxygen, temperature or acid rain damage from Ad Astra: no space suit needed while seated |
 | Navigation | `navigation_system` | Coordinate cards for remote docks |
 | Fuel tank | `fuel_tank_tier_1` .. `_4` | +50% of base capacity per tier |
-| Fuel efficiency | `fuel_efficiency_tier_1` .. `_4` | −10% launch and anti-gravity fuel per tier |
+| Fuel efficiency | `fuel_efficiency_tier_1` .. `_4` | −10% launch fuel per tier |
 
 Upgrades are stored in the ship (`Upgrades` in the entity data and in the ship item's `ship_data`), so they stay
-when the ship is picked up, and drop when it is destroyed. Clients get them as bits of synced entity data (`ShipEntity.hasAntiGravityEngine/thrusterTier/hasLifeSupport`); the HUD shows engine, thruster tier, life support and navigation icons, dim when missing.
+when the ship is picked up, and drop when it is destroyed. Clients get them as bits of synced entity data (`ShipEntity.thrusterTier/hasLifeSupport/hasNavigation`); the HUD shows thruster tier, life support and navigation icons, dim when missing.
 
-How the effects hook in: gravity comes from the Ad Astra planet of the dimension (`AdAstraTravel.gravity`); the thruster tier replaces the rocket tier in Ad Astra's `PlanetsMenu` (`mixin/adastra/PlanetsMenuMixin`) and is checked again in `ShipEntity.canTravelTo`; life support cancels Ad Astra's oxygen, temperature and acid rain ticks through `AdAstraEvents` listeners (`AdAstraTravel.registerLifeSupport`). Creative mode skips the launch fuel but not the upgrades.
+How the effects hook in: the thruster tier replaces the rocket tier in Ad Astra's `PlanetsMenu` (`mixin/adastra/PlanetsMenuMixin`) and is checked again in `ShipEntity.canTravelTo`; life support cancels Ad Astra's oxygen, temperature and acid rain ticks through `AdAstraEvents` listeners (`AdAstraTravel.registerLifeSupport`). Creative mode skips the launch fuel but not the upgrades.
 
 A fourth slot takes the `navigation_system`: with it the ship GUI shows three slots for coordinate cards next to
 the fuel bar.
@@ -237,19 +235,18 @@ the ones in `ShipsPonder`. To look at a scene in the dev client: Create's jar in
 
 ## Fuel
 
-Anti-gravity starts off. With the engine installed, G enables it until toggled off, out of fuel or dismounted.
-It burns fuel even when parked or in low gravity. Creative pilots pay neither running nor launch costs.
-Powered ascent and atmospheric entry have their own thrust. Automatic docking needs active anti-gravity
-in high gravity. Capacity and efficiency each take one independent module. To remove the tank, first use up
+The ship hovers and flies everywhere without an upgrade and without burning fuel (the anti-gravity engine of
+0.2.0 and 0.3.0 is gone; one installed in an old ship disappears when the ship loads, the other upgrades stay).
+Fuel is only spent on a launch to space; creative pilots do not pay it. Capacity and efficiency each take one independent module. To remove the tank, first use up
 any fuel above base capacity. Craft the next tier with the previous module in the centre.
 
-| Tier | Capacity at base 6000 mB | Anti-gravity mB/s | Launch at base 3000 mB |
-| --- | ---: | ---: | ---: |
-| None | 6000 | 10 | 3000 |
-| I | 9000 | 9 | 2700 |
-| II | 12000 | 8 | 2400 |
-| III | 15000 | 7 | 2100 |
-| IV | 18000 | 6 | 1800 |
+| Tier | Capacity at base 6000 mB | Launch at base 3000 mB |
+| --- | ---: | ---: |
+| None | 6000 | 3000 |
+| I | 9000 | 2700 |
+| II | 12000 | 2400 |
+| III | 15000 | 2100 |
+| IV | 18000 | 1800 |
 
 
 The tank (6000 mB, `fuel.capacity` in `config/ctcships-common.toml`) accepts every fluid in Ad Astra's
@@ -262,9 +259,7 @@ the empty container comes out in the right slot.
 `compact` and `warningSounds`. Narrow windows use compact mode automatically. The warning chime plays
 on critical descent or missing life support in space with a four-second cooldown.
 
-`config/ctcships-common.toml`: fuel capacity, flight speeds, acceleration, the dock ranges (`dock` section),
-and `antiGravityThreshold`
-(gravity in m/s^2 from which the anti-gravity engine is needed; default 8.87 = Venus, so Venus and Earth need it).
+`config/ctcships-common.toml`: fuel capacity, flight speeds, acceleration, the dock ranges (`dock` section).
 
 ## Development
 

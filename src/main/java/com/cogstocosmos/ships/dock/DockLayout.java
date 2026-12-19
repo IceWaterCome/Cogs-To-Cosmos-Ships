@@ -30,8 +30,6 @@ public final class DockLayout {
         boolean racer = model.equals("kingfisher");
         boolean hauler = model.equals("ironwhale");
         return switch (kind) {
-            case ANTI_GRAVITY_ENGINE -> hauler ? new Mount(13, 10, 11)
-                    : racer ? new Mount(6, 7, 6) : new Mount(9, 8, 6);
             case LAUNCH_THRUSTER -> hauler ? new Mount(5, 7, -21)
                     : racer ? new Mount(0, 7, -21) : new Mount(9, 6, -21);
             case LIFE_SUPPORT -> hauler ? new Mount(-8, 11, 3)

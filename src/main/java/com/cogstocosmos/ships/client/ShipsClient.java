@@ -51,8 +51,6 @@ public final class ShipsClient {
     public static final KeyMapping TRAVEL = new KeyMapping("key.ctcships.travel",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F, CATEGORY);
 
-    public static final KeyMapping GRAVITY = new KeyMapping("key.ctcships.gravity",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
     public static final KeyMapping FIND_DOCK = new KeyMapping("key.ctcships.find_dock",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
 
@@ -122,7 +120,6 @@ public final class ShipsClient {
         event.register(DESCEND);
         event.register(TRAVEL);
         event.register(FIND_DOCK);
-        event.register(GRAVITY);
     }
 
     private static ShipInput readInput(ShipEntity ship) {
@@ -143,9 +140,7 @@ public final class ShipsClient {
         if (inShip && cameraBeforeBoarding == null) {
             cameraBeforeBoarding = mc.options.getCameraType();
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            mc.gui.setOverlayMessage(((ShipEntity) player.getVehicle()).isGroundedByGravity()
-                    ? Component.translatable("message.ctcships.needs_anti_gravity")
-                    : Component.translatable("hud.ctcships.boarded",
+            mc.gui.setOverlayMessage(Component.translatable("hud.ctcships.boarded",
                     LEAVE.getTranslatedKeyMessage(), INVENTORY.getTranslatedKeyMessage(),
                     DESCEND.getTranslatedKeyMessage(), TRAVEL.getTranslatedKeyMessage()), false);
 
@@ -159,11 +154,6 @@ public final class ShipsClient {
             mc.getSoundManager().play(new ShipSoundInstance(soundShip, player));
         } else if (!inShip) {
             soundShip = null;
-        }
-        while (GRAVITY.consumeClick()) {
-            if (inShip && mc.screen == null) {
-                PacketDistributor.sendToServer(new ShipActionPayload(ShipActionPayload.TOGGLE_GRAVITY));
-            }
         }
         while (FIND_DOCK.consumeClick()) {
             if (inShip) {
@@ -191,7 +181,7 @@ public final class ShipsClient {
     private static void onClientTickPre(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.player.getVehicle() instanceof ShipEntity && mc.screen == null) {
-            for (KeyMapping roll : new KeyMapping[]{ROLL_LEFT, ROLL_RIGHT, TRAVEL, DESCEND, GRAVITY, INVENTORY, FIND_DOCK}) {
+            for (KeyMapping roll : new KeyMapping[]{ROLL_LEFT, ROLL_RIGHT, TRAVEL, DESCEND, INVENTORY, FIND_DOCK}) {
                 for (KeyMapping vanilla : new KeyMapping[]{mc.options.keyDrop, mc.options.keyInventory, mc.options.keySwapOffhand}) {
                     if (vanilla.same(roll)) {
                         while (vanilla.consumeClick()) {
