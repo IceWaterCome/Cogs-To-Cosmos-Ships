@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "#T#",
+    "#E#",
+    "F F"
+  ],
+  "key": {
+    "#": {
+      "tag": "ad_astra:desh_plates"
+    },
+    "T": {
+      "item": "ad_astra:desh_tank"
+    },
+    "E": {
+      "item": "ad_astra:desh_engine"
+    },
+    "F": {
+      "item": "ad_astra:rocket_fin"
+    }
+  },
+  "result": {
+    "id": "ctcships:launch_thruster_tier_2",
+    "count": 1
+  }
+}

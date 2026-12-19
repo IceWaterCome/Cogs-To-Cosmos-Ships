@@ -1,0 +1,133 @@
+package com.cogstocosmos.ships.registry;
+
+import com.cogstocosmos.ships.CtcShips;
+import com.cogstocosmos.ships.dock.DockBlock;
+import com.cogstocosmos.ships.dock.DockBlockEntity;
+import com.cogstocosmos.ships.dock.PlatingBlock;
+import com.cogstocosmos.ships.dock.DockMenu;
+import com.cogstocosmos.ships.entity.ShipEntity;
+import com.cogstocosmos.ships.item.CardTarget;
+import com.cogstocosmos.ships.item.CoordinateCardItem;
+import com.cogstocosmos.ships.item.UpgradeItem;
+import java.util.List;
+import java.util.stream.IntStream;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import com.cogstocosmos.ships.item.ShipItem;
+import com.cogstocosmos.ships.menu.ShipMenu;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.CustomData;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModRegistries {
+    private static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(Registries.ENTITY_TYPE, CtcShips.MOD_ID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CtcShips.MOD_ID);
+    private static final DeferredRegister<MenuType<?>> MENUS =
+            DeferredRegister.create(Registries.MENU, CtcShips.MOD_ID);
+    private static final DeferredRegister.DataComponents COMPONENTS =
+            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, CtcShips.MOD_ID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<ShipEntity>> SHIP = ENTITIES.register("ship",
+            () -> EntityType.Builder.<ShipEntity>of(ShipEntity::new, MobCategory.MISC)
+                    .sized(3.0F, 2.0F)
+                    .clientTrackingRange(10)
+                    .build(CtcShips.id("ship").toString()));
+
+    public static final DeferredItem<ShipItem> SHIP_ITEM = ITEMS.register("ship",
+            () -> new ShipItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<ShipMenu>> SHIP_MENU = MENUS.register("ship",
+            () -> IMenuTypeExtension.create(ShipMenu::fromNetwork));
+
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(CtcShips.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, CtcShips.MOD_ID);
+
+    private static BlockBehaviour.Properties metal() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 6.0F)
+                .requiresCorrectToolForDrops().sound(SoundType.METAL);
+    }
+
+    /** The dock's console; see DockBlock for the multiblock's shape. */
+    public static final DeferredBlock<DockBlock> SHIP_DOCK = BLOCKS.register("ship_dock", () -> new DockBlock(metal()));
+    /** The dock's landing pad is made of this. */
+    public static final DeferredBlock<PlatingBlock> DOCK_PLATING =
+            BLOCKS.register("dock_plating", () -> new PlatingBlock(metal()));
+    public static final DeferredItem<BlockItem> SHIP_DOCK_ITEM = ITEMS.registerSimpleBlockItem(SHIP_DOCK);
+    public static final DeferredItem<BlockItem> DOCK_PLATING_ITEM = ITEMS.registerSimpleBlockItem(DOCK_PLATING);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DockBlockEntity>> DOCK_BLOCK_ENTITY =
+            BLOCK_ENTITIES.register("ship_dock",
+                    () -> BlockEntityType.Builder.of(DockBlockEntity::new, SHIP_DOCK.get()).build(null));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<DockMenu>> DOCK_MENU = MENUS.register("ship_dock",
+            () -> IMenuTypeExtension.create(DockMenu::fromNetwork));
+
+    public static final DeferredItem<UpgradeItem> ANTI_GRAVITY_ENGINE = ITEMS.register("anti_gravity_engine",
+            () -> new UpgradeItem(UpgradeItem.Kind.ANTI_GRAVITY_ENGINE, 0, new Item.Properties()));
+    public static final DeferredItem<UpgradeItem> LIFE_SUPPORT = ITEMS.register("life_support",
+            () -> new UpgradeItem(UpgradeItem.Kind.LIFE_SUPPORT, 0, new Item.Properties()));
+    public static final DeferredItem<UpgradeItem> NAVIGATION_SYSTEM = ITEMS.register("navigation_system",
+            () -> new UpgradeItem(UpgradeItem.Kind.NAVIGATION, 0, new Item.Properties()));
+    public static final DeferredItem<CoordinateCardItem> COORDINATE_CARD = ITEMS.register("coordinate_card",
+            () -> new CoordinateCardItem(new Item.Properties()));
+    /** The dock saved on a coordinate card. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CardTarget>> CARD_TARGET =
+            COMPONENTS.registerComponentType("card_target", b -> b
+                    .persistent(CardTarget.CODEC)
+                    .networkSynchronized(CardTarget.STREAM_CODEC));
+    /** Launch thrusters, tier 1 to 4 (index 0 to 3). */
+    public static final List<DeferredItem<UpgradeItem>> LAUNCH_THRUSTERS = IntStream.rangeClosed(1, 4)
+            .mapToObj(tier -> ITEMS.register("launch_thruster_tier_" + tier,
+                    () -> new UpgradeItem(UpgradeItem.Kind.LAUNCH_THRUSTER, tier, new Item.Properties())))
+            .toList();
+
+    /** A picked-up ship's saved state (cargo, fuel, upgrades), restored when placed again. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> SHIP_DATA =
+            COMPONENTS.registerComponentType("ship_data", b -> b
+                    .persistent(CustomData.CODEC)
+                    .networkSynchronized(CustomData.STREAM_CODEC));
+
+    public static void register(IEventBus modBus) {
+        ENTITIES.register(modBus);
+        BLOCKS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        ITEMS.register(modBus);
+        MENUS.register(modBus);
+        COMPONENTS.register(modBus);
+        modBus.addListener(ModRegistries::addToTabs);
+    }
+
+    private static void addToTabs(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(SHIP_ITEM.get());
+            event.accept(SHIP_DOCK_ITEM.get());
+            event.accept(DOCK_PLATING_ITEM.get());
+            event.accept(ANTI_GRAVITY_ENGINE.get());
+            LAUNCH_THRUSTERS.forEach(thruster -> event.accept(thruster.get()));
+            event.accept(LIFE_SUPPORT.get());
+            event.accept(NAVIGATION_SYSTEM.get());
+            event.accept(COORDINATE_CARD.get());
+        }
+    }
+
+    private ModRegistries() {
+    }
+}

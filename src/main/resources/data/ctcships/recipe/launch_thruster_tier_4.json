@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "#T#",
+    "#E#",
+    "F F"
+  ],
+  "key": {
+    "#": {
+      "tag": "ad_astra:calorite_plates"
+    },
+    "T": {
+      "item": "ad_astra:calorite_tank"
+    },
+    "E": {
+      "item": "ad_astra:calorite_engine"
+    },
+    "F": {
+      "item": "ad_astra:rocket_fin"
+    }
+  },
+  "result": {
+    "id": "ctcships:launch_thruster_tier_4",
+    "count": 1
+  }
+}

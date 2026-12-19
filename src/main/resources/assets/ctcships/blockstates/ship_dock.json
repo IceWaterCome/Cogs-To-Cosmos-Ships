@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "ctcships:block/ship_dock"
+    },
+    "formed=true": {
+      "model": "ctcships:block/ship_dock_on"
+    }
+  }
+}

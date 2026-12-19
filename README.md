@@ -1,0 +1,181 @@
+# Create: Cogs to Cosmos Ships
+
+A small pilotable spaceship for the Create: Cogs to Cosmos modpack (NeoForge 1.21.1). It is meant to replace
+Ad Astra's rockets as the main way to travel between planets; Ad Astra's rockets stay in the pack as they are.
+
+Mod id `ctcships`, package `com.cogstocosmos.ships`. Requires Ad Astra (compiled against it from the Modrinth maven).
+
+## Status
+
+| Phase | Content | State |
+| --- | --- | --- |
+| 1 | Ship item and entity, six-axis flight with hover, third-person camera, cargo + fuel tank GUI, 3D model | done |
+| 2 | F: climb to the atmosphere edge, Ad Astra planet selection, travel with the ship | done |
+| 3 | Dock multiblock, upgrade items and installation, dock search key, recipes | done |
+| 4 | Upgrade effects: anti-gravity engine, launch thrusters (tiers 1-4, Ad Astra fuel cost), life support | done |
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| Right-click the ship | Board (one seat) |
+| Shift + right-click the ship | Open cargo and fuel |
+| Shift + attack an empty ship | Pick it up; the item keeps cargo and fuel |
+| Mouse | Pitch and yaw about the ship's own axes (loops and inverted flight are possible) |
+| Q / E (`key.ctcships.roll_left/right`) | Roll; while piloting they do not drop items or open the player inventory |
+| W | Throttle up: speed builds along the nose (about 2.5 s to top speed) |
+| S | Brake, then reverse slowly |
+| A / D | Strafe along the wings |
+| X (`key.ctcships.descend`) | Hold: brake, come level and sink straight down |
+| V (`key.ctcships.leave`) | Leave the ship |
+| I (`key.ctcships.inventory`) | Open cargo and fuel from the seat |
+| J (`key.ctcships.find_dock`) | Dock list: docks close by and on the ship's coordinate cards; choosing one starts the dock autopilot |
+| F (`key.ctcships.travel`) | Launch to space; again during the climb: cancel; at the top: reopen the planet selection |
+
+There is no climb/descend key: point the nose up to climb. Space and Shift do nothing in the ship (Shift does not
+dismount). With no key held the ship coasts to a stop and hovers. Normal flight uses no fuel. An empty ship in
+the air (the pilot left) comes level and sinks until it stands on the ground.
+
+Flight feel (all in `ShipEntity`, speeds in the `flight` config section):
+
+- Throttle inertia (`thrustAcceleration`, `coastDeceleration`, `brakeDeceleration`) and drift: the velocity
+  follows the nose with a lag (`grip`).
+- The ship banks into mouse turns (`banking`) and eases out of that lean after the turn. Roll set with the roll
+  keys stays while flying; the wings level gently only after the ship has stood still, untouched, for
+  `autoLevelDelay` ticks (`autoLevel`, 0 keeps any roll). Roll has a little spin-up. Roll and levelling run once per rendered frame
+  (`steerFrame`), not per tick, so they are smooth.
+- Visual only: lean into sideways movement, a slow bob and sway while hovering, cyan exhaust from the two
+  nozzles, a wider field of view at speed, and a rushing-air loop for the pilot (vanilla elytra sound for now).
+- HUD while piloting (`client/ShipHud`): speed, altitude, heading, fuel, and the state (landed, hovering,
+  flying, descending).
+
+Orientation: a quaternion (ship space: nose +Z, up +Y, left +X) that the pilot's client changes and sends to the
+server every tick (`ShipOrientationPayload`); the server shares it through synced entity data.
+
+## Travel between planets
+
+1. F launches (a launch thruster must be installed): the ship pays the launch fuel (Ad Astra's rocket cost: `launchFuelCost` 3000 mB, or
+   `launchEfficientFuelCost` 1000 mB for fluids tagged `ad_astra:efficient_fuel`; free in creative) and the
+   autopilot climbs straight up. F again cancels the climb; the fuel is not refunded.
+2. At Ad Astra's `atmosphereLeave` height (600) the ship stops and Ad Astra's own planet selection opens. Closing
+   it leaves the ship hovering there; F opens it again, without paying again, until the ship drops 40 blocks.
+3. Picking a planet moves the ship, its cargo and the pilot to the same x/z on that planet at height 600; the
+   autopilot descends to 60 blocks above the ground and hands the controls back. Picking a space station or
+   orbit arrives hovering, without the descent. Dimensions listed in `travel.arrivalPoints`
+   (`"dimension,x,z"`, default: the landing pad of the pack's space station in `cogstocosmos:space`) are
+   entered above that point instead of above the launch x/z.
+
+How it hooks into Ad Astra (`compat/AdAstraTravel`, `mixin/adastra/ModUtilsMixin`): Ad Astra's planet selection
+only accepts its own `Rocket`. Two injections into `ModUtils` let a ship pilot through: `canTeleportToPlanet`
+asks `ShipEntity.canTravelTo`, and `land` calls `ShipEntity.travelTo` instead of spawning a lander. The ship has
+tier is its launch thruster's, see the upgrades below. Without the life support upgrade the pilot needs a space
+suit like anywhere else on the planet.
+
+## Ship dock and upgrades
+
+The dock is a multiblock: a **Ship Dock Console** (`ctcships:ship_dock`) and a 9x9 clipped pad of **Dock Plating**
+(`ctcships:dock_plating`) on the console's level. The pad touches the console with the middle of one edge, on the
+side the player faced when placing the console (the block's `facing`). The console's top lights up while the pad
+is complete (`formed`, checked once a second by `dock/DockBlockEntity`).
+
+Use 73 plating blocks. Each # is one plate, each P is two stacked plates. C is the console.
+Extra blocks outside the pattern are allowed. Expand older pads and reselect the new landing centre.
+
+```
+  #####
+ P#####P
+#########
+#########
+#########
+#########
+#########
+ P#####P
+  #####
+    C
+```
+
+Right-clicking the console of a complete dock opens the dock GUI (`dock/DockMenu`): the three upgrade slots of
+the ship standing on the pad (or hovering up to 3 blocks above it), one per upgrade kind.
+
+Dock plating has connected textures without any extra mod: `dock/PlatingBlock` keeps one `connected` flag per
+side, and the blockstate is a multipart of the plate plus a hazard-striped border piece for every side that
+has no plating next to it (inner corners get no corner piece). Putting an upgrade item in its slot installs
+it, taking it out removes it. With no ship on the pad the slots accept nothing. The GUI closes when the ship
+leaves the pad.
+
+| Slot | Items | Effect |
+| --- | --- | --- |
+| Engine | `anti_gravity_engine` | Fly where gravity is at or above `antiGravityThreshold` (default 8.87 m/s^2: Venus and Earth, and every dimension that is not an Ad Astra planet). Without it the ship cannot leave the ground there, sinks if it is in the air, and cannot launch |
+| Thruster | `launch_thruster_tier_1` .. `_4` | Needed to launch at all (F); the planet selection lists, and the server accepts, planets up to that tier (Ad Astra: Moon 1, Mars 2, Venus and Mercury 3, Glacio 4) |
+| Life support | `life_support` | People aboard take no oxygen, temperature or acid rain damage from Ad Astra: no space suit needed while seated |
+
+Upgrades are stored in the ship (`Upgrades` in the entity data and in the ship item's `ship_data`), so they stay
+when the ship is picked up, and drop when it is destroyed. Clients get them as bits of synced entity data (`ShipEntity.hasAntiGravityEngine/thrusterTier/hasLifeSupport`); the HUD shows the three as AG / T<tier> / LS, dim when missing.
+
+How the effects hook in: gravity comes from the Ad Astra planet of the dimension (`AdAstraTravel.gravity`); the thruster tier replaces the rocket tier in Ad Astra's `PlanetsMenu` (`mixin/adastra/PlanetsMenuMixin`) and is checked again in `ShipEntity.canTravelTo`; life support cancels Ad Astra's oxygen, temperature and acid rain ticks through `AdAstraEvents` listeners (`AdAstraTravel.registerLifeSupport`). Creative mode skips the launch fuel but not the upgrades.
+
+A fourth slot takes the `navigation_system`: with it the ship GUI shows three slots for coordinate cards next to
+the fuel bar.
+
+### Owners, public and private docks
+
+- A ship belongs to the player who first placed it. The owner stays in the ship item (`Owner` in the ship data,
+  shown in the tooltip), so picking the ship up and placing it again does not change it. Only the owner, or an
+  operator, can board it, open it or pick it up (sneak + attack, or the Pick up button in the ship GUI, which
+  also puts down anyone aboard). Summoned ships
+  have no owner and are free.
+- A dock belongs to the player who placed the console. Docks are private by default: only the owner can open the
+  console and find the dock in lists. The owner switches public/private with the button in the dock GUI (or P).
+  A console item renamed in an anvil names the dock. Consoles placed by commands have no owner and are open.
+
+### Dock list, coordinate cards and the dock autopilot
+
+Every complete dock is listed per dimension in `dock/DockSavedData` (console position, pad, owner, public,
+name; saved with the world), so docks can be listed and flown to without loading their chunks.
+
+- **Coordinate card** (`coordinate_card`): using it lists the docks the player may use within `dock.scanRadius`
+  (32 blocks = 2 chunks) and saves the chosen one on the card (`card_target` component).
+- **J in a ship** lists the docks within the same radius, plus, with a navigation system, the docks on the cards
+  in the ship (any distance, any planet). Click a line or press its number.
+- **Close by** (same dimension, up to `dock.directRange` = 128 blocks): the autopilot flies there in three legs:
+  straight up to above the highest block under the path (3 blocks to each side), level to above the pad,
+  straight down onto it. If a leg makes no progress for two seconds (a roof over the ship or over the pad) the
+  autopilot switches off and says so; the pilot takes over. W, S or the descend key switch it off at any time.
+- **Farther, or on another planet**: through space, under the launch rules (thruster installed, launch fuel,
+  thruster tier for another planet): climb to `atmosphereLeave`, jump to the same height above the dock,
+  descend onto the pad. From the top of a normal launch (READY TO JUMP) a card dock can be chosen without
+  paying again.
+
+Code: `dock/DockNavigation` (lists and checks, server), `network/DockListPayload` / `DockSelectPayload`,
+`client/DockSelectScreen`, `ShipEntity.flyToDock` and `flyToDockTick` (the autopilot runs on the pilot's client,
+like all ship movement; the server only sets the mode and the target).
+
+Recipes (`data/ctcships/recipe`, shaped crafting from Ad Astra parts) for the ship, the dock blocks and the
+upgrades are placeholders meant to be replaced by the pack's own progression. They, the block and item textures,
+models, loot tables and the lang entries of this section are written by `tools/make_placeholder_assets.py`.
+
+## Fuel
+
+The tank (6000 mB, `fuel.capacity` in `config/ctcships-common.toml`) accepts every fluid in Ad Astra's
+`ad_astra:tier_1..4_rocket_fuel` tags. Put a filled container (bucket, tank item) into the left fuel slot;
+the empty container comes out in the right slot.
+
+## Config
+
+`config/ctcships-common.toml`: fuel capacity, flight speeds, acceleration, the dock ranges (`dock` section),
+and `antiGravityThreshold`
+(gravity in m/s^2 from which the anti-gravity engine is needed; default 8.87 = Venus, so Venus and Earth need it).
+
+## Development
+
+- Build: `.\gradlew build` (Java 21: `JAVA_HOME="C:/Program Files/Eclipse Adoptium/jdk-21.0.9.10-hotspot"`).
+- Dev client: `.\gradlew runClient` (`-PquickPlay=<world>` to load a world). Put Ad Astra and its dependencies
+  (resourcefullib, resourcefulconfig, common-storage-lib) into `run/mods/`, plus `ctcdebug.jar` for the debug
+  bridge, which listens on port 25600 here so it does not clash with the Prism instance.
+- `tools/send-keys.ps1` posts key presses to the dev client window only (for flight tests). Mouse movement cannot be
+  sent that way; to test steering, temporarily feed `ShipEntity.turn` from arrow keys.
+- Run `python tools/kestrel.py` from this directory with NumPy and Pillow to regenerate the current ship, dock textures and preview after any placeholder generation. For importing other models, `tools/convert_model.py <bbmodel> <png>`
+  turns the Blockbench model (cubes with any rotation, plus mesh elements) into `models/entity/ship.mesh`, copies
+  the texture, writes the glow map (bright cyan texels, full-bright at night) and draws the item icon; `client/ShipMesh` loads it (`ShipMesh.SCALE`, about 8 blocks long) and
+  `ShipRenderer` draws it. The `.bbmodel` source is not in this repo.
+- Test in the pack: `.\gradlew installToPack`, then `packwiz refresh` in `modpack/`.

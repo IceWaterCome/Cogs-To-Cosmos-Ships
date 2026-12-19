@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DYD",
+    "YEY",
+    "DYD"
+  ],
+  "key": {
+    "D": {
+      "tag": "ad_astra:desh_plates"
+    },
+    "Y": {
+      "item": "minecraft:ender_eye"
+    },
+    "E": {
+      "item": "ad_astra:desh_engine"
+    }
+  },
+  "result": {
+    "id": "ctcships:anti_gravity_engine",
+    "count": 1
+  }
+}

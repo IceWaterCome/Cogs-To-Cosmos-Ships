@@ -1,0 +1,62 @@
+{
+  "textures": {
+    "edge": "ctcships:block/dock_plating_edge",
+    "particle": "ctcships:block/dock_plating_base"
+  },
+  "elements": [
+    {
+      "from": [
+        -0.02,
+        -0.02,
+        0
+      ],
+      "to": [
+        16.02,
+        16.02,
+        2
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ],
+          "texture": "#edge",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            14,
+            16,
+            16
+          ],
+          "texture": "#edge",
+          "cullface": "down"
+        },
+        "east": {
+          "uv": [
+            14,
+            0,
+            16,
+            16
+          ],
+          "texture": "#edge",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            2,
+            16
+          ],
+          "texture": "#edge",
+          "cullface": "west"
+        }
+      }
+    }
+  ]
+}

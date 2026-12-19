@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "#O#",
+    "GDG",
+    "#F#"
+  ],
+  "key": {
+    "#": {
+      "tag": "ad_astra:steel_plates"
+    },
+    "O": {
+      "item": "ad_astra:oxygen_gear"
+    },
+    "G": {
+      "item": "ad_astra:gas_tank"
+    },
+    "D": {
+      "item": "ad_astra:oxygen_distributor"
+    },
+    "F": {
+      "item": "ad_astra:fan"
+    }
+  },
+  "result": {
+    "id": "ctcships:life_support",
+    "count": 1
+  }
+}

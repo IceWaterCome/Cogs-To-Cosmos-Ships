@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "#T#",
+    "#E#",
+    "F F"
+  ],
+  "key": {
+    "#": {
+      "tag": "ad_astra:ostrum_plates"
+    },
+    "T": {
+      "item": "ad_astra:ostrum_tank"
+    },
+    "E": {
+      "item": "ad_astra:ostrum_engine"
+    },
+    "F": {
+      "item": "ad_astra:rocket_fin"
+    }
+  },
+  "result": {
+    "id": "ctcships:launch_thruster_tier_3",
+    "count": 1
+  }
+}

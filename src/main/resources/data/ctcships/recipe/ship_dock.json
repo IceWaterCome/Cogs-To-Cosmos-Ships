@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "#R#",
+    "#L#",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "tag": "ad_astra:steel_plates"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "L": {
+      "item": "ad_astra:launch_pad"
+    }
+  },
+  "result": {
+    "id": "ctcships:ship_dock",
+    "count": 1
+  }
+}
