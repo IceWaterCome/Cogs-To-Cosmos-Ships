@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "ctcships:block/shipyard_side",
+    "top": "ctcships:block/shipyard_top",
+    "bottom": "ctcships:block/yard_frame"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FCF",
+    "RBR",
+    "PPP"
+  ],
+  "key": {
+    "F": {
+      "item": "ctcships:yard_frame"
+    },
+    "C": {
+      "item": "minecraft:comparator"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "B": {
+      "item": "minecraft:crafting_table"
+    },
+    "P": {
+      "item": "ctcships:dock_plating"
+    }
+  },
+  "result": {
+    "id": "ctcships:shipyard",
+    "count": 1
+  }
+}

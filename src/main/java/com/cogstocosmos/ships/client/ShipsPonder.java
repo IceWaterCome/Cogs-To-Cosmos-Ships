@@ -57,6 +57,12 @@ public final class ShipsPonder implements PonderPlugin {
         helper.forComponents(ModRegistries.SHIP_DOCK.getId(), ModRegistries.DOCK_PLATING.getId())
                 .addStoryBoard("ship_dock", ShipsPonder::dock)
                 .addStoryBoard("ship_dock", ShipsPonder::upgrades);
+        List<ResourceLocation> yard = new ArrayList<>();
+        yard.add(ModRegistries.SHIPYARD.getId());
+        yard.add(ModRegistries.YARD_FRAME.getId());
+        ModRegistries.BLUEPRINTS.forEach(bp -> yard.add(bp.getId()));
+        ModRegistries.SHIPS.forEach(model -> yard.add(model.item().getId()));
+        helper.forComponents(yard).addStoryBoard("shipyard", ShipsPonder::shipyard);
         List<ResourceLocation> upgrades = new ArrayList<>();
         upgrades.add(ModRegistries.ANTI_GRAVITY_ENGINE.getId());
         ModRegistries.LAUNCH_THRUSTERS.forEach(thruster -> upgrades.add(thruster.getId()));
@@ -79,6 +85,8 @@ public final class ShipsPonder implements PonderPlugin {
                 .register();
         var tag = helper.addToTag(TAG);
         ModRegistries.SHIPS.forEach(model -> tag.add(model.item().getId()));
+        ModRegistries.BLUEPRINTS.forEach(bp -> tag.add(bp.getId()));
+        tag.add(ModRegistries.SHIPYARD.getId()).add(ModRegistries.YARD_FRAME.getId());
         tag.add(ModRegistries.SHIP_DOCK.getId())
                 .add(ModRegistries.DOCK_PLATING.getId())
                 .add(ModRegistries.ANTI_GRAVITY_ENGINE.getId());
@@ -184,6 +192,51 @@ public final class ShipsPonder implements PonderPlugin {
         scene.markAsFinished();
     }
 
+    private static void shipyard(SceneBuilder scene, SceneBuildingUtil util) {
+        scene.title("shipyard", "Build a Shipyard");
+        scene.configureBasePlate(0, 0, 11);
+        scene.scaleSceneView(.52f);
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().position(CONSOLE), Direction.DOWN);
+        for (int z = 1; z <= 9; z++) {
+            scene.world().showSection(util.select().fromTo(1, 1, z, 9, 1, z), Direction.DOWN);
+            scene.idle(3);
+        }
+        scene.overlay().showText(100).placeNearTarget().attachKeyFrame()
+                .text("Face into the yard when placing the console. Lay a full 9 by 9 deck of Dock Plating level with it.").pointAt(util.vector().topOf(CONSOLE));
+        scene.idle(110);
+        for (int y = 2; y <= 5; y++) {
+            scene.world().showSection(util.select().fromTo(1, y, 2, 9, y, 8), Direction.DOWN);
+            scene.idle(8);
+        }
+        scene.overlay().showText(100).placeNearTarget().attachKeyFrame()
+                .text("At both ends of rows 2 and 8, place a copper block and stack three Gantry Frames on it.").pointAt(util.vector().topOf(1, 2, 2));
+        scene.idle(110);
+        for (int z : new int[]{2, 8}) {
+            scene.world().showSection(util.select().fromTo(1, 6, z, 9, 6, z), Direction.DOWN);
+        }
+        scene.overlay().showText(100).placeNearTarget().attachKeyFrame()
+                .text("At height 5, bridge both pairs with frames and a glowstone in the middle of each beam.").pointAt(util.vector().topOf(5, 6, 2));
+        scene.idle(110);
+        for (int x : new int[]{1, 9}) {
+            scene.world().showSection(util.select().fromTo(x, 6, 3, x, 6, 7), Direction.DOWN);
+        }
+        scene.overlay().showText(100).placeNearTarget().attachKeyFrame()
+                .text("Join the beams with five frames per side. Keep the central seven lanes clear for assembly.").pointAt(util.vector().topOf(9, 6, 4));
+        scene.idle(110);
+        Vec3 console = util.vector().topOf(CONSOLE);
+        scene.overlay().showControls(console, Pointing.DOWN, 100).withItem(stack(ModRegistries.BLUEPRINTS.get(0).get()));
+        scene.overlay().showText(100).placeNearTarget().attachKeyFrame()
+                .text("Insert a reusable blueprint, supply all six part types and press Build. Watch the gantry for 20 seconds.").pointAt(console);
+        scene.idle(110);
+        spawnShip(scene, ON_PAD);
+        scene.overlay().showText(100).placeNearTarget().attachKeyFrame()
+                .text("Collect the finished ship at the console. A damaged structure pauses construction until repaired.").pointAt(console);
+        scene.idle(110);
+        scene.markAsFinished();
+    }
+
     private static void dock(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title("ship_dock", "Building a Ship Dock");
         scene.configureBasePlate(0, 0, 11);
@@ -259,7 +312,7 @@ public final class ShipsPonder implements PonderPlugin {
         scene.idle(90);
         scene.overlay().showControls(console, Pointing.DOWN, 50).rightClick();
         scene.overlay().showText(80).placeNearTarget().attachKeyFrame()
-                .text("Right-click the console to open the upgrade slots of that ship")
+                .text("Right-click the console. Drag an upgrade to the highlighted mount on the ship. Hold Space to inspect.")
                 .pointAt(console);
         scene.idle(90);
 

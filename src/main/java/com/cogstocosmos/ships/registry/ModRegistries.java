@@ -1,6 +1,10 @@
 package com.cogstocosmos.ships.registry;
 
 import com.cogstocosmos.ships.CtcShips;
+import com.cogstocosmos.ships.yard.BlueprintItem;
+import com.cogstocosmos.ships.yard.YardBlock;
+import com.cogstocosmos.ships.yard.YardBlockEntity;
+import com.cogstocosmos.ships.yard.YardMenu;
 import com.cogstocosmos.ships.dock.DockBlock;
 import com.cogstocosmos.ships.dock.DockBlockEntity;
 import com.cogstocosmos.ships.dock.PlatingBlock;
@@ -84,6 +88,20 @@ public final class ModRegistries {
                 .requiresCorrectToolForDrops().sound(SoundType.METAL);
     }
 
+    public static final DeferredBlock<YardBlock> SHIPYARD =
+            BLOCKS.register("shipyard", () -> new YardBlock(metal()));
+    public static final DeferredBlock<Block> YARD_FRAME =
+            BLOCKS.register("yard_frame", () -> new Block(metal()));
+    public static final DeferredItem<BlockItem> SHIPYARD_ITEM = ITEMS.registerSimpleBlockItem(SHIPYARD);
+    public static final DeferredItem<BlockItem> FRAME_ITEM = ITEMS.registerSimpleBlockItem(YARD_FRAME);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<YardBlockEntity>> YARD_ENTITY =
+            BLOCK_ENTITIES.register("shipyard",
+                    () -> BlockEntityType.Builder.of(YardBlockEntity::new, SHIPYARD.get()).build(null));
+    public static final DeferredHolder<MenuType<?>, MenuType<YardMenu>> YARD_MENU = MENUS.register("shipyard",
+            () -> IMenuTypeExtension.create(YardMenu::fromNetwork));
+    public static final List<DeferredItem<BlueprintItem>> BLUEPRINTS = SHIPS.stream()
+            .map(model -> ITEMS.register(model.id() + "_blueprint", () -> new BlueprintItem(model))).toList();
+
     /** The dock's console; see DockBlock for the multiblock's shape. */
     public static final DeferredBlock<DockBlock> SHIP_DOCK = BLOCKS.register("ship_dock", () -> new DockBlock(metal()));
     /** The dock's landing pad is made of this. */
@@ -149,6 +167,9 @@ public final class ModRegistries {
     private static void addToTabs(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             SHIPS.forEach(model -> event.accept(model.item().get()));
+            event.accept(SHIPYARD_ITEM.get());
+            event.accept(FRAME_ITEM.get());
+            BLUEPRINTS.forEach(bp -> event.accept(bp.get()));
             event.accept(SHIP_DOCK_ITEM.get());
             event.accept(DOCK_PLATING_ITEM.get());
             event.accept(ANTI_GRAVITY_ENGINE.get());

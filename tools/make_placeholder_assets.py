@@ -184,7 +184,7 @@ def data():
             "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"ctcships:{block}"}],
                        "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
     write_json(DATA + "minecraft/tags/block/mineable/pickaxe.json",
-               {"replace": False, "values": ["ctcships:dock_plating", "ctcships:ship_dock"]})
+               {"replace": False, "values": ["ctcships:dock_plating", "ctcships:ship_dock", "ctcships:shipyard", "ctcships:yard_frame"]})
 
     def shaped(name, pattern, key, count=1):
         write_json(DATA + f"ctcships/recipe/{name}.json", {
@@ -195,8 +195,6 @@ def data():
     shaped("dock_plating", ["###", "#I#", "###"], {"#": "#ad_astra:steel_plates", "I": "minecraft:iron_ingot"}, 8)
     shaped("ship_dock", ["#R#", "#L#", "###"],
            {"#": "#ad_astra:steel_plates", "R": "minecraft:redstone", "L": "ad_astra:launch_pad"})
-    shaped("ship", [" N ", "FGF", "ETE"], {"N": "ad_astra:rocket_nose_cone", "F": "ad_astra:rocket_fin",
-                                          "G": "minecraft:glass", "E": "ad_astra:steel_engine", "T": "ad_astra:steel_tank"})
     shaped("anti_gravity_engine", ["DYD", "YEY", "DYD"],
            {"D": "#ad_astra:desh_plates", "Y": "minecraft:ender_eye", "E": "ad_astra:desh_engine"})
     shaped("life_support", ["#O#", "GDG", "#F#"], {"#": "#ad_astra:steel_plates", "O": "ad_astra:oxygen_gear",

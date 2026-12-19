@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "ctcships:dock_plating",
-    "ctcships:ship_dock"
+    "ctcships:ship_dock",
+    "ctcships:shipyard",
+    "ctcships:yard_frame"
   ]
 }

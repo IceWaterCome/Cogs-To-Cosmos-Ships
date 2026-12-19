@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "BMB",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:paper"
+    },
+    "B": {
+      "item": "minecraft:blue_dye"
+    },
+    "M": {
+      "item": "minecraft:barrel"
+    }
+  },
+  "result": {
+    "id": "ctcships:ironwhale_blueprint",
+    "count": 1
+  }
+}

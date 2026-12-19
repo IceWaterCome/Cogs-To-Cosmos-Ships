@@ -1,15 +1,19 @@
 package com.cogstocosmos.ships.client;
 
 import com.cogstocosmos.ships.CtcShips;
+import com.cogstocosmos.ships.registry.ModRegistries;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.cogstocosmos.ships.registry.ModRegistries;
-import java.util.Map;
-import java.util.HashMap;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.jetbrains.annotations.Nullable;
@@ -22,12 +26,17 @@ public final class ShipMesh {
     private static final Map<String, ShipMesh> MODELS = new HashMap<>();
     public static final float SCALE = 0.16F;
 
+    private final ResourceLocation texture;
+    private final ResourceLocation glow;
     private final float[] vertices; // x y z u v nx ny nz
     private final int[] triangles;
     private final boolean[] glowing;
     private final boolean anyGlowing;
+    private final float[] buildStart;
 
-    private ShipMesh(float[] vertices, int[] triangles, boolean[] glowing) {
+    private ShipMesh(String id, float[] vertices, int[] triangles, boolean[] glowing) {
+        texture = CtcShips.id("textures/entity/" + id + ".png");
+        glow = CtcShips.id("textures/entity/" + id + "_emissive.png");
         this.vertices = vertices;
         this.triangles = triangles;
         this.glowing = glowing;
@@ -36,6 +45,17 @@ public final class ShipMesh {
             any |= g;
         }
         this.anyGlowing = any;
+        // Tools/kestrel.py emits each rigid box as twelve consecutive triangles.
+        buildStart = new float[(glowing.length + 11) / 12];
+        for (int i = 0; i < buildStart.length; i++) {
+            float min = Float.POSITIVE_INFINITY, max = Float.NEGATIVE_INFINITY;
+            for (int j = i * 36; j < Math.min(triangles.length, (i + 1) * 36); j++) {
+                float z = vertices[triangles[j] * 8 + 2];
+                min = Math.min(min, z);
+                max = Math.max(max, z);
+            }
+            buildStart[i] = Math.clamp(((min + max) / 2 + 4) / 8, 0f, 1f) * .86f;
+        }
     }
 
     public boolean hasGlowing() {
@@ -84,15 +104,49 @@ public final class ShipMesh {
                 triangles[t * 3 + 2] = in.readInt();
                 glowing[t] = in.readByte() != 0;
             }
-            MODELS.put(id, new ShipMesh(vertices, triangles, glowing));
+            MODELS.put(id, new ShipMesh(id, vertices, triangles, glowing));
         } catch (IOException e) {
             CtcShips.LOGGER.error("Could not load the ship mesh {}", location, e);
         }
     }
 
+    /** Both the dock and world renderer use the same texture and emissive passes. */
+    public void draw(PoseStack.Pose pose, MultiBufferSource buffers, int light) {
+        render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(texture)), light, OverlayTexture.NO_OVERLAY, false);
+        if (hasGlowing()) {
+            render(pose, buffers.getBuffer(RenderType.eyes(glow)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, true);
+        }
+    }
+
+    /** Fit the boxes from stern to bow. Each part descends as a rigid unit under the travelling gantry. */
+    public void assemble(PoseStack pose, MultiBufferSource buffers, int light, float progress) {
+        if (progress >= 1) {
+            draw(pose.last(), buffers, light);
+            return;
+        }
+        VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
+        for (int i = 0; i < buildStart.length; i++) {
+            float t = Math.min(1, (progress - buildStart[i]) / .14f);
+            if (t <= 0) continue;
+            boolean moving = t < 1;
+            if (moving) {
+                pose.pushPose();
+                pose.translate(0, 1.2f * (1 - t * t * (3 - 2 * t)), 0);
+            }
+            emit(pose.last(), out, moving ? LightTexture.FULL_BRIGHT : light, OverlayTexture.NO_OVERLAY,
+                    false, i * 12, Math.min(glowing.length, (i + 1) * 12));
+            if (moving) pose.popPose();
+        }
+    }
+
     /** Emits each triangle as a quad with its last corner doubled (entity render types draw quads). */
     public void render(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, boolean glowingOnly) {
-        for (int t = 0; t < glowing.length; t++) {
+        emit(pose, buffer, light, overlay, glowingOnly, 0, glowing.length);
+    }
+
+    private void emit(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, boolean glowingOnly,
+                      int start, int end) {
+        for (int t = start; t < end; t++) {
             if (glowingOnly && !glowing[t]) {
                 continue;
             }

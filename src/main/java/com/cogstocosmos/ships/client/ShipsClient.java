@@ -91,6 +91,7 @@ public final class ShipsClient {
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ModRegistries.YARD_ENTITY.get(), YardRenderer::new);
         for (var model : ModRegistries.SHIPS) {
             event.registerEntityRenderer(model.entity().get(), context -> new ShipRenderer(context, model.id()));
         }
@@ -110,6 +111,7 @@ public final class ShipsClient {
     private static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModRegistries.SHIP_MENU.get(), ShipScreen::new);
         event.register(ModRegistries.DOCK_MENU.get(), DockScreen::new);
+        event.register(ModRegistries.YARD_MENU.get(), YardScreen::new);
     }
 
     private static void registerKeys(RegisterKeyMappingsEvent event) {

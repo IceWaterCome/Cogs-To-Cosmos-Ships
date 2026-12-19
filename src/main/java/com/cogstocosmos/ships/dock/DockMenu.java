@@ -21,9 +21,8 @@ import org.jetbrains.annotations.Nullable;
  * upgrade in a slot installs it, taking it out removes it. Without a ship the slots accept nothing.
  */
 public class DockMenu extends AbstractContainerMenu {
-    public static final int SLOT_Y = 44;
-    public static final int[] SLOT_X = {10, 38, 66, 94, 122, 150};
-    public static final int PLAYER_INV_Y = 90;
+    public static final int PLAYER_INV_Y = 150;
+    private static final int INVENTORY_X = DockLayout.CENTER_X - 80;
     public static final int DATA_COUNT = 2;
     /** {@link #clickMenuButton} id: switch between public and private (owner only). */
     public static final int BUTTON_TOGGLE_PUBLIC = 0;
@@ -43,7 +42,8 @@ public class DockMenu extends AbstractContainerMenu {
         Container upgrades = ship != null ? ship.upgrades() : new SimpleContainer(UPGRADES);
         for (int i = 0; i < UPGRADES; i++) {
             UpgradeItem.Kind kind = UpgradeItem.Kind.values()[i];
-            addSlot(new Slot(upgrades, i, SLOT_X[i], SLOT_Y) {
+            DockLayout.Mount mount = DockLayout.mount(ship == null ? "ship" : ship.modelId(), kind);
+            addSlot(new Slot(upgrades, i, mount.screenX() - 8, mount.screenY() - 8) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return DockMenu.this.ship != null
@@ -63,11 +63,11 @@ public class DockMenu extends AbstractContainerMenu {
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, PLAYER_INV_Y + row * 18));
+                addSlot(new Slot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, PLAYER_INV_Y + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inventory, col, 8 + col * 18, PLAYER_INV_Y + 58));
+            addSlot(new Slot(inventory, col, INVENTORY_X + col * 18, PLAYER_INV_Y + 58));
         }
     }
 

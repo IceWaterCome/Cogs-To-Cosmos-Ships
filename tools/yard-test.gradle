@@ -1,0 +1,27 @@
+// Run with gradlew -I tools/yard-test.gradle runYardTest. This source is excluded from normal builds.
+beforeProject { p ->
+    p.plugins.withId('net.neoforged.moddev') {
+        p.tasks.named('compileJava').configure {
+            source p.fileTree('src/yardTest/java')
+            options.incremental = false
+            outputs.upToDateWhen { false }
+        }
+        p.tasks.named('processResources').configure {
+            from(p.file('src/main/resources/assets/ctcships/ponder/shipyard.nbt')) {
+                into 'data/ctcships/structure'
+            }
+        }
+        def deps = p.tasks.register('yardTestMods', Copy) {
+            from(p.file('run/mods')) {
+                include 'adastra*.jar', 'common-storage*.jar', 'resourceful*.jar'
+            }
+            into p.layout.buildDirectory.dir('yard-run/mods')
+        }
+        p.neoForge.runs.create('yardTest') {
+            type = 'gameTestServer'
+            gameDirectory = p.file('build/yard-run')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'ctcships'
+        }
+        p.tasks.matching { it.name == 'runYardTest' }.configureEach { dependsOn deps }
+    }
+}

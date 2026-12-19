@@ -17,10 +17,52 @@ The multiplier applies to the configured forward speed, reverse and horizontal a
 Older Kingfishers show a withdrawal-only third row if it contains cargo. Empty it and reopen the menu to hide it.
 Update both server and clients together because the cargo menu packet has changed.
 
-All three ships share fuel and upgrade rules. Use the regular ship recipe with both empty
-top corners filled with oxidized copper blocks for Kingfisher (`ctcships:kingfisher`) or barrels for
-Iron Whale (`ctcships:ironwhale`). Leave them empty for Kestrel (`ctcships:ship`).
-Run `python tools/kestrel.py` to generate all three and check clearance at the centre of the dock.
+All three ships share fuel and upgrade rules. Run `python tools/kestrel.py` to regenerate models and check dock clearance.
+
+## Shipyard
+
+The shipyard builds ships. The separate Ship Dock installs upgrades. Existing ships remain usable.
+There are no crafting-table recipes for complete ships. Start with a Shipyard Controller (`ctcships:shipyard`),
+81 Dock Plating, 38 Gantry Frames (`ctcships:yard_frame`), four solid copper blocks and two glowstone.
+Place the controller facing the middle of the near edge. Its arrow points into the yard.
+
+```
+Top view, floor below gantry          Elevation across rows 2 and 8
+.........  row 9
+C===L===C  row 8                      FFFFLFFFF   y+5
+|.......|                             F.......F   y+4
+|.......|                             F.......F   y+3
+|.......|                             F.......F   y+2
+|.......|                             C.......C   y+1
+|.......|                             #########   floor
+C===L===C  row 2
+.........  row 1
+    ^      controller
+```
+
+All 81 floor cells are plating, including the corners. C marks a copper foot with frames above it.
+F, = and | are frames. L marks glowstone. Leave the central seven lanes clear four blocks high.
+Click ? to see the layout. The status line points to the first missing block in world coordinates.
+
+Craft reusable plans with paper above and below the model material and blue dye on its left and right.
+Each assembly needs 1 Ad Astra rocket nose cone, 2 rocket fins, 1 glass block, 2 steel engines,
+1 steel tank and 2 of the model material listed below.
+
+| Ship | Blueprint ID | Model material |
+| --- | --- | --- |
+| Kestrel | `ctcships:ship_blueprint` | Copper ingot |
+| Kingfisher | `ctcships:kingfisher_blueprint` | Oxidized copper block |
+| Iron Whale | `ctcships:ironwhale_blueprint` | Barrel |
+
+Insert the blueprint first. Shift-click parts or follow the six slot hints. Press Build for a 400-tick job.
+The gantry and the screen show the assembly. The menu may be closed. The controller chunk must tick.
+Damage to the structure pauses the job. Repair it to resume or cancel to unlock the input stacks.
+Parts are consumed once on completion. Collect the ship item from the output and place it normally.
+Breaking the controller drops its inventory. Generate yard assets with `python tools/shipyard_assets.py`.
+
+To run the isolated NeoForge GameTest with the local Ad Astra dependencies in `run/mods`, use
+`gradlew.bat --offline -I tools/yard-test.gradle runYardTest`. The test loads the same structure as Ponder
+and runs in `build/yard-run`. Check the Minecraft test report for a passed test.
 
 ## Status
 
@@ -118,6 +160,11 @@ Extra blocks outside the pattern are allowed. Expand older pads and reselect the
 Right-clicking the console of a complete dock opens the dock GUI (`dock/DockMenu`): the six upgrade slots of
 the ship standing on the pad (or hovering up to 3 blocks above it), one per upgrade kind.
 
+Drag an upgrade onto the highlighted socket on the 3D hull, or Shift-click it from your inventory.
+Gold sockets are empty, green ones are occupied, and red indicates a locked tank or an incompatible drop.
+With an empty cursor, hold Space and move the mouse to inspect the ship from other angles. Release Space
+to restore the mounting view. Model-space anchors in `dock/DockLayout` project to the same slots on both sides.
+
 Dock plating has connected textures without any extra mod: `dock/PlatingBlock` keeps one `connected` flag per
 side, and the blockstate is a multipart of the plate plus a hazard-striped border piece for every side that
 has no plating next to it (inner corners get no corner piece). Putting an upgrade item in its slot installs
@@ -174,14 +221,14 @@ Code: `dock/DockNavigation` (lists and checks, server), `network/DockListPayload
 `client/DockSelectScreen`, `ShipEntity.flyToDock` and `flyToDockTick` (the autopilot runs on the pilot's client,
 like all ship movement; the server only sets the mode and the target).
 
-Recipes (`data/ctcships/recipe`, shaped crafting from Ad Astra parts) for the ship, the dock blocks and the
+Recipes (`data/ctcships/recipe`, shaped crafting from Ad Astra parts) for the dock blocks and the
 upgrades are placeholders meant to be replaced by the pack's own progression. They, the block and item textures,
 models, loot tables and the lang entries of this section are written by `tools/make_placeholder_assets.py`.
 
 ## Ponder scenes
 
 With Ponder installed (it comes with Create; optional dependency) the ship, the dock blocks, the upgrades and the
-coordinate card have Ponder scenes, listed under the Spaceships tag: flying the ship, building a dock, installing
+coordinate card have Ponder scenes, listed under the Spaceships tag: assembling a ship, flying, building a dock, installing
 upgrades, and the dock autopilot. `client/ShipsPonder` holds the storyboards and uses only Ponder's own API, so
 the mod still runs without Create. `python tools/make_ponder.py` writes the two schematics
 (`assets/ctcships/ponder/*.nbt`) and the `ctcships.ponder.*` lang entries, and checks that the English texts match

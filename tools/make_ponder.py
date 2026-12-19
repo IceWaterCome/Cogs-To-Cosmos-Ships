@@ -93,12 +93,39 @@ def schematics():
     blocks[(5, 1, 0)] = (f'{ID}:ship_dock', {'facing': 'south', 'formed': 'false'})
     write_schematic('ship_dock', (11, 3, 11), blocks)
 
+    blocks = base_plate(11)
+    blocks[(5, 1, 0)] = (f'{ID}:shipyard', {'facing': 'south'})
+    for x in range(1, 10):
+        for z in range(1, 10):
+            blocks[(x, 1, z)] = (f'{ID}:dock_plating', {
+                side: str(1 <= x + dx <= 9 and 1 <= z + dz <= 9 and not dy).lower()
+                for side, (dx, dy, dz) in SIDES.items()})
+    for z in (2, 8):
+        for x in (1, 9):
+            blocks[(x, 2, z)] = ('minecraft:copper_block', {})
+            for y in range(3, 6):
+                blocks[(x, y, z)] = (f'{ID}:yard_frame', {})
+        for x in range(1, 10):
+            blocks[(x, 6, z)] = ('minecraft:glowstone' if x == 5 else f'{ID}:yard_frame', {})
+    for x in (1, 9):
+        for z in range(3, 8):
+            blocks[(x, 6, z)] = (f'{ID}:yard_frame', {})
+    write_schematic('shipyard', (11, 7, 11), blocks)
+
     # A bare plate for the ship itself
     write_schematic('ship', (9, 1, 9), base_plate(9))
 
 
 # ---- texts: scene id -> (title, lines), each (English, Chinese) ----
 SCENES = {
+    'shipyard': (('Build a Shipyard', '搭建造船厂'), [
+        ('Face into the yard when placing the console. Lay a full 9 by 9 deck of Dock Plating level with it.', '放置造船厂控制台时面朝厂内。同层铺满 9×9 船坞甲板，第一排中央紧贴控制台。'),
+        ('At both ends of rows 2 and 8, place a copper block and stack three Gantry Frames on it.', '在第 2 排和第 8 排的两端各放 1 个铜块，每个铜块上叠 3 个龙门框架。'),
+        ('At height 5, bridge both pairs with frames and a glowstone in the middle of each beam.', '甲板上方第 5 层，分别架起两道框架横梁，每道横梁正中用 1 块荧石。'),
+        ('Join the beams with five frames per side. Keep the central seven lanes clear for assembly.', '两侧各用 5 个框架连接两道横梁。中间 7 列甲板上方保留 4 格净空。'),
+        ('Insert a reusable blueprint, supply all six part types and press Build. Watch the gantry for 20 seconds.', '放入可重复使用的蓝图和六种部件，点击组装。龙门会在 20 秒内完成吊装。'),
+        ('Collect the finished ship at the console. A damaged structure pauses construction until repaired.', '在控制台取走飞船。结构损坏时会暂停，修复后自动继续。'),
+    ]),
     'ship': (('Flying the ship', '驾驶飞船'), [
         ('Place the ship on the ground. It belongs to the player who places it first',
          '把飞船放在地面上。第一个放下它的玩家就是它的主人'),
@@ -132,8 +159,8 @@ SCENES = {
     'ship_upgrades': (('Installing ship upgrades', '安装飞船升级'), [
         ('Land the ship on the pad of a finished dock, or hover just above it',
          '把飞船停在已完成的船坞停机坪上，或悬停在它正上方'),
-        ('Right-click the console to open the upgrade slots of that ship',
-         '右键控制台，打开这艘飞船的升级槽'),
+        ('Right-click the console. Drag an upgrade to the highlighted mount on the ship. Hold Space to inspect.',
+         '右键控制台，把升级模块拖到船体上高亮的安装位。按住空格可旋转查看飞船。'),
         ('Toggle anti-gravity in flight (default G). It burns fuel and allows flight in strong gravity.',
          '驾驶时按反重力键（默认 G）开关引擎。开启后消耗燃料，可在高重力环境飞行。'),
         ('A Launch Thruster is needed to launch into space. Its tier decides which planets the ship can reach',
