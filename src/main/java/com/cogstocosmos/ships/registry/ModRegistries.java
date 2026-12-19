@@ -44,14 +44,33 @@ public final class ModRegistries {
     private static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, CtcShips.MOD_ID);
 
-    public static final DeferredHolder<EntityType<?>, EntityType<ShipEntity>> SHIP = ENTITIES.register("ship",
-            () -> EntityType.Builder.<ShipEntity>of(ShipEntity::new, MobCategory.MISC)
-                    .sized(3.0F, 2.0F)
-                    .clientTrackingRange(10)
-                    .build(CtcShips.id("ship").toString()));
+    public record ShipModel(String id, DeferredHolder<EntityType<?>, EntityType<ShipEntity>> entity,
+                            DeferredItem<ShipItem> item, int cargoRows, double speedFactor) {}
 
-    public static final DeferredItem<ShipItem> SHIP_ITEM = ITEMS.register("ship",
-            () -> new ShipItem(new Item.Properties().stacksTo(1)));
+    private static ShipModel registerShip(String id, int cargoRows, double speedFactor) {
+        DeferredHolder<EntityType<?>, EntityType<ShipEntity>> type = ENTITIES.register(id,
+                () -> EntityType.Builder.<ShipEntity>of(ShipEntity::new, MobCategory.MISC)
+                        .sized(3.0F, 2.0F)
+                        .clientTrackingRange(10)
+                        .build(CtcShips.id(id).toString()));
+        return new ShipModel(id, type, ITEMS.register(id,
+                () -> new ShipItem(new Item.Properties().stacksTo(1), type)), cargoRows, speedFactor);
+    }
+
+    private static final ShipModel KESTREL = registerShip("ship", 3, 1.0);
+    public static final DeferredHolder<EntityType<?>, EntityType<ShipEntity>> SHIP = KESTREL.entity();
+    public static final DeferredItem<ShipItem> SHIP_ITEM = KESTREL.item();
+    public static final List<ShipModel> SHIPS = List.of(
+            KESTREL, registerShip("kingfisher", 2, 1.15), registerShip("ironwhale", 4, 0.85));
+
+    public static ShipModel modelFor(EntityType<?> type) {
+        for (ShipModel model : SHIPS) {
+            if (model.entity().get() == type) {
+                return model;
+            }
+        }
+        throw new IllegalArgumentException("Unknown ship type " + type);
+    }
 
     public static final DeferredHolder<MenuType<?>, MenuType<ShipMenu>> SHIP_MENU = MENUS.register("ship",
             () -> IMenuTypeExtension.create(ShipMenu::fromNetwork));
@@ -94,6 +113,18 @@ public final class ModRegistries {
                     .persistent(CardTarget.CODEC)
                     .networkSynchronized(CardTarget.STREAM_CODEC));
     /** Launch thrusters, tier 1 to 4 (index 0 to 3). */
+    private static List<DeferredItem<UpgradeItem>> fuelUpgrades(String id, UpgradeItem.Kind kind) {
+        return IntStream.rangeClosed(1, 4)
+                .mapToObj(tier -> ITEMS.register(id + "_tier_" + tier,
+                        () -> new UpgradeItem(kind, tier, new Item.Properties())))
+                .toList();
+    }
+
+    public static final List<DeferredItem<UpgradeItem>> FUEL_TANKS =
+            fuelUpgrades("fuel_tank", UpgradeItem.Kind.FUEL_TANK);
+    public static final List<DeferredItem<UpgradeItem>> FUEL_EFFICIENCIES =
+            fuelUpgrades("fuel_efficiency", UpgradeItem.Kind.FUEL_EFFICIENCY);
+
     public static final List<DeferredItem<UpgradeItem>> LAUNCH_THRUSTERS = IntStream.rangeClosed(1, 4)
             .mapToObj(tier -> ITEMS.register("launch_thruster_tier_" + tier,
                     () -> new UpgradeItem(UpgradeItem.Kind.LAUNCH_THRUSTER, tier, new Item.Properties())))
@@ -117,11 +148,13 @@ public final class ModRegistries {
 
     private static void addToTabs(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
-            event.accept(SHIP_ITEM.get());
+            SHIPS.forEach(model -> event.accept(model.item().get()));
             event.accept(SHIP_DOCK_ITEM.get());
             event.accept(DOCK_PLATING_ITEM.get());
             event.accept(ANTI_GRAVITY_ENGINE.get());
             LAUNCH_THRUSTERS.forEach(thruster -> event.accept(thruster.get()));
+            FUEL_TANKS.forEach(item -> event.accept(item.get()));
+            FUEL_EFFICIENCIES.forEach(item -> event.accept(item.get()));
             event.accept(LIFE_SUPPORT.get());
             event.accept(NAVIGATION_SYSTEM.get());
             event.accept(COORDINATE_CARD.get());

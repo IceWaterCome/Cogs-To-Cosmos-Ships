@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PBP",
+    "ACA",
+    "PBP"
+  ],
+  "key": {
+    "P": {
+      "tag": "ad_astra:desh_plates"
+    },
+    "B": {
+      "item": "minecraft:redstone"
+    },
+    "A": {
+      "item": "minecraft:gold_ingot"
+    },
+    "C": {
+      "item": "ctcships:fuel_efficiency_tier_1"
+    }
+  },
+  "result": {
+    "id": "ctcships:fuel_efficiency_tier_2",
+    "count": 1
+  }
+}

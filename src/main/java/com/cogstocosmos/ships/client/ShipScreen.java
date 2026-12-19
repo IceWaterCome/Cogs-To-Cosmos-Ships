@@ -22,8 +22,8 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
     public ShipScreen(ShipMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = 176;
-        this.imageHeight = 198;
-        this.inventoryLabelY = ShipMenu.PLAYER_INV_Y - 11;
+        this.imageHeight = menu.playerInventoryY + 82;
+        this.inventoryLabelY = menu.playerInventoryY - 11;
     }
 
     @Override
@@ -98,7 +98,9 @@ public class ShipScreen extends AbstractContainerScreen<ShipMenu> {
             FluidStack fuel = ship.clientFuel();
             Component name = fuel.isEmpty() ? Component.translatable("gui.ctcships.ship.no_fuel") : fuel.getHoverName();
             g.renderComponentTooltip(font, List.of(name,
-                    Component.translatable("gui.ctcships.ship.fuel_amount", fuel.getAmount(), ship.fuelCapacity())),
+                    Component.translatable("gui.ctcships.ship.fuel_amount", fuel.getAmount(), ship.fuelCapacity()),
+                    Component.translatable("gui.ctcships.ship.fuel_stats", ship.tankTier(), ship.efficiencyTier(),
+                            ship.launchCost(fuel), com.cogstocosmos.ships.entity.FuelEconomy.burnPerSecond(ship.efficiencyTier()))),
                     mouseX, mouseY);
         }
     }

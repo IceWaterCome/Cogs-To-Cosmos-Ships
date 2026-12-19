@@ -5,6 +5,23 @@ Ad Astra's rockets as the main way to travel between planets; Ad Astra's rockets
 
 Mod id `ctcships`, package `com.cogstocosmos.ships`. Requires Ad Astra (compiled against it from the Modrinth maven).
 
+## Ship models
+
+| Ship | Forward speed multiplier | Default speed | Cargo slots |
+| --- | ---: | ---: | ---: |
+| Kingfisher | 115% | 23 m/s | 18 |
+| Kestrel | 100% | 20 m/s | 27 |
+| Iron Whale | 85% | 17 m/s | 36 |
+
+The multiplier applies to the configured forward speed, reverse and horizontal autopilot cruise.
+Older Kingfishers show a withdrawal-only third row if it contains cargo. Empty it and reopen the menu to hide it.
+Update both server and clients together because the cargo menu packet has changed.
+
+All three ships share fuel and upgrade rules. Use the regular ship recipe with both empty
+top corners filled with oxidized copper blocks for Kingfisher (`ctcships:kingfisher`) or barrels for
+Iron Whale (`ctcships:ironwhale`). Leave them empty for Kestrel (`ctcships:ship`).
+Run `python tools/kestrel.py` to generate all three and check clearance at the centre of the dock.
+
 ## Status
 
 | Phase | Content | State |
@@ -28,12 +45,13 @@ Mod id `ctcships`, package `com.cogstocosmos.ships`. Requires Ad Astra (compiled
 | A / D | Strafe along the wings |
 | X (`key.ctcships.descend`) | Hold: brake, come level and sink straight down |
 | V (`key.ctcships.leave`) | Leave the ship |
+| G (`key.ctcships.gravity`) | Toggle anti-gravity, initially off. The HUD follows remapped G, I, J and F keys. |
 | I (`key.ctcships.inventory`) | Open cargo and fuel from the seat |
 | J (`key.ctcships.find_dock`) | Dock list: docks close by and on the ship's coordinate cards; choosing one starts the dock autopilot |
 | F (`key.ctcships.travel`) | Launch to space; again during the climb: cancel; at the top: reopen the planet selection |
 
 There is no climb/descend key: point the nose up to climb. Space and Shift do nothing in the ship (Shift does not
-dismount). With no key held the ship coasts to a stop and hovers. Normal flight uses no fuel. An empty ship in
+dismount). With no key held the ship coasts to a stop and hovers. Normal flight uses no fuel unless anti-gravity is running. An empty ship in
 the air (the pilot left) comes level and sinks until it stands on the ground.
 
 Flight feel (all in `ShipEntity`, speeds in the `flight` config section):
@@ -46,8 +64,11 @@ Flight feel (all in `ShipEntity`, speeds in the `flight` config section):
   (`steerFrame`), not per tick, so they are smooth.
 - Visual only: lean into sideways movement, a slow bob and sway while hovering, cyan exhaust from the two
   nozzles, a wider field of view at speed, and a rushing-air loop for the pilot (vanilla elytra sound for now).
-- HUD while piloting (`client/ShipHud`): speed, altitude, heading, fuel, and the state (landed, hovering,
-  flying, descending).
+- The flight HUD shows heading, attitude, speed, vertical speed, Y, clearance, fuel and occupied cargo slots.
+  AGL measures up to 64 blocks straight down from the centre against collidable blocks. A dash means no hit.
+  During dock approach the target frame turns green within 0.5 horizontal blocks. The time estimate uses
+  current closing speed. Inside 32 blocks the readout switches to horizontal offset and signed height above the pad.
+  Update the client and server together for the new synced cargo count and dock name.
 
 Orientation: a quaternion (ship space: nose +Z, up +Y, left +X) that the pilot's client changes and sends to the
 server every tick (`ShipOrientationPayload`); the server shares it through synced entity data.
@@ -94,7 +115,7 @@ Extra blocks outside the pattern are allowed. Expand older pads and reselect the
     C
 ```
 
-Right-clicking the console of a complete dock opens the dock GUI (`dock/DockMenu`): the three upgrade slots of
+Right-clicking the console of a complete dock opens the dock GUI (`dock/DockMenu`): the six upgrade slots of
 the ship standing on the pad (or hovering up to 3 blocks above it), one per upgrade kind.
 
 Dock plating has connected textures without any extra mod: `dock/PlatingBlock` keeps one `connected` flag per
@@ -105,12 +126,15 @@ leaves the pad.
 
 | Slot | Items | Effect |
 | --- | --- | --- |
-| Engine | `anti_gravity_engine` | Fly where gravity is at or above `antiGravityThreshold` (default 8.87 m/s^2: Venus and Earth, and every dimension that is not an Ad Astra planet). Without it the ship cannot leave the ground there, sinks if it is in the air, and cannot launch |
+| Engine | `anti_gravity_engine` | Fly where gravity is at or above `antiGravityThreshold` (default 8.87 m/s^2: Venus and Earth, and every dimension that is not an Ad Astra planet). With the engine off the ship cannot leave the ground there, sinks if it is in the air, and cannot launch |
 | Thruster | `launch_thruster_tier_1` .. `_4` | Needed to launch at all (F); the planet selection lists, and the server accepts, planets up to that tier (Ad Astra: Moon 1, Mars 2, Venus and Mercury 3, Glacio 4) |
 | Life support | `life_support` | People aboard take no oxygen, temperature or acid rain damage from Ad Astra: no space suit needed while seated |
+| Navigation | `navigation_system` | Coordinate cards for remote docks |
+| Fuel tank | `fuel_tank_tier_1` .. `_4` | +50% of base capacity per tier |
+| Fuel efficiency | `fuel_efficiency_tier_1` .. `_4` | −10% launch and anti-gravity fuel per tier |
 
 Upgrades are stored in the ship (`Upgrades` in the entity data and in the ship item's `ship_data`), so they stay
-when the ship is picked up, and drop when it is destroyed. Clients get them as bits of synced entity data (`ShipEntity.hasAntiGravityEngine/thrusterTier/hasLifeSupport`); the HUD shows the three as AG / T<tier> / LS, dim when missing.
+when the ship is picked up, and drop when it is destroyed. Clients get them as bits of synced entity data (`ShipEntity.hasAntiGravityEngine/thrusterTier/hasLifeSupport`); the HUD shows engine, thruster tier, life support and navigation icons, dim when missing.
 
 How the effects hook in: gravity comes from the Ad Astra planet of the dimension (`AdAstraTravel.gravity`); the thruster tier replaces the rocket tier in Ad Astra's `PlanetsMenu` (`mixin/adastra/PlanetsMenuMixin`) and is checked again in `ShipEntity.canTravelTo`; life support cancels Ad Astra's oxygen, temperature and acid rain ticks through `AdAstraEvents` listeners (`AdAstraTravel.registerLifeSupport`). Creative mode skips the launch fuel but not the upgrades.
 
@@ -154,13 +178,42 @@ Recipes (`data/ctcships/recipe`, shaped crafting from Ad Astra parts) for the sh
 upgrades are placeholders meant to be replaced by the pack's own progression. They, the block and item textures,
 models, loot tables and the lang entries of this section are written by `tools/make_placeholder_assets.py`.
 
+## Ponder scenes
+
+With Ponder installed (it comes with Create; optional dependency) the ship, the dock blocks, the upgrades and the
+coordinate card have Ponder scenes, listed under the Spaceships tag: flying the ship, building a dock, installing
+upgrades, and the dock autopilot. `client/ShipsPonder` holds the storyboards and uses only Ponder's own API, so
+the mod still runs without Create. `python tools/make_ponder.py` writes the two schematics
+(`assets/ctcships/ponder/*.nbt`) and the `ctcships.ponder.*` lang entries, and checks that the English texts match
+the ones in `ShipsPonder`. To look at a scene in the dev client: Create's jar in `run/mods/`, then
+`/ponder ctcships:<item>` (an item id, not a scene id).
+
 ## Fuel
+
+Anti-gravity starts off. With the engine installed, G enables it until toggled off, out of fuel or dismounted.
+It burns fuel even when parked or in low gravity. Creative pilots pay neither running nor launch costs.
+Powered ascent and atmospheric entry have their own thrust. Automatic docking needs active anti-gravity
+in high gravity. Capacity and efficiency each take one independent module. To remove the tank, first use up
+any fuel above base capacity. Craft the next tier with the previous module in the centre.
+
+| Tier | Capacity at base 6000 mB | Anti-gravity mB/s | Launch at base 3000 mB |
+| --- | ---: | ---: | ---: |
+| None | 6000 | 10 | 3000 |
+| I | 9000 | 9 | 2700 |
+| II | 12000 | 8 | 2400 |
+| III | 15000 | 7 | 2100 |
+| IV | 18000 | 6 | 1800 |
+
 
 The tank (6000 mB, `fuel.capacity` in `config/ctcships-common.toml`) accepts every fluid in Ad Astra's
 `ad_astra:tier_1..4_rocket_fuel` tags. Put a filled container (bucket, tank item) into the left fuel slot;
 the empty container comes out in the right slot.
 
 ## Config
+
+`config/ctcships-client.toml` under `[flightHud]` controls `scale` (0.65 to 1.5), panel `opacity` (0 to 1),
+`compact` and `warningSounds`. Narrow windows use compact mode automatically. The warning chime plays
+on critical descent or missing life support in space with a four-second cooldown.
 
 `config/ctcships-common.toml`: fuel capacity, flight speeds, acceleration, the dock ranges (`dock` section),
 and `antiGravityThreshold`
@@ -174,7 +227,7 @@ and `antiGravityThreshold`
   bridge, which listens on port 25600 here so it does not clash with the Prism instance.
 - `tools/send-keys.ps1` posts key presses to the dev client window only (for flight tests). Mouse movement cannot be
   sent that way; to test steering, temporarily feed `ShipEntity.turn` from arrow keys.
-- Run `python tools/kestrel.py` from this directory with NumPy and Pillow to regenerate the current ship, dock textures and preview after any placeholder generation. For importing other models, `tools/convert_model.py <bbmodel> <png>`
+- Run `python tools/kestrel.py` from this directory with NumPy and Pillow to regenerate the current ship, ship textures and preview after any placeholder generation. For importing other models, `tools/convert_model.py <bbmodel> <png>`
   turns the Blockbench model (cubes with any rotation, plus mesh elements) into `models/entity/ship.mesh`, copies
   the texture, writes the glow map (bright cyan texels, full-bright at night) and draws the item icon; `client/ShipMesh` loads it (`ShipMesh.SCALE`, about 8 blocks long) and
   `ShipRenderer` draws it. The `.bbmodel` source is not in this repo.

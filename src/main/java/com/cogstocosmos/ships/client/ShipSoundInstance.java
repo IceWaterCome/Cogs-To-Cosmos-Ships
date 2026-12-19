@@ -1,6 +1,5 @@
 package com.cogstocosmos.ships.client;
 
-import com.cogstocosmos.ships.ShipsConfig;
 import com.cogstocosmos.ships.entity.ShipEntity;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -30,7 +29,7 @@ public class ShipSoundInstance extends AbstractTickableSoundInstance {
             stop();
             return;
         }
-        float share = Mth.clamp(ship.speed(1.0F) / ShipsConfig.FORWARD_SPEED.get().floatValue(), 0, 1);
+        float share = Mth.clamp(ship.speed(1.0F) / (float) ship.maxForwardSpeed(), 0, 1);
         volume = 0.05F + share * 0.6F;
         pitch = 0.6F + share * 0.7F;
     }

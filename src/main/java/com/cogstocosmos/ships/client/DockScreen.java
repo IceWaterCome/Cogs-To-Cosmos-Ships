@@ -13,13 +13,14 @@ import org.lwjgl.glfw.GLFW;
 /** Placeholder GUI drawn with plain fills (no texture yet), like {@link ShipScreen}. */
 public class DockScreen extends AbstractContainerScreen<DockMenu> {
     private static final String[] SLOT_LABELS = {"gui.ctcships.dock.engine", "gui.ctcships.dock.thruster",
-            "gui.ctcships.dock.life_support", "gui.ctcships.dock.navigation"};
+            "gui.ctcships.dock.life_support", "gui.ctcships.dock.navigation",
+            "gui.ctcships.dock.fuel_tank", "gui.ctcships.dock.fuel_efficiency"};
     private Button accessButton;
 
     public DockScreen(DockMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = 176;
-        this.imageHeight = 166;
+        this.imageHeight = DockMenu.PLAYER_INV_Y + 82;
         this.inventoryLabelY = DockMenu.PLAYER_INV_Y - 11;
     }
 
@@ -66,6 +67,10 @@ public class DockScreen extends AbstractContainerScreen<DockMenu> {
         accessButton.setMessage(Component.translatable(menu.isPublic() ? "gui.ctcships.dock.public" : "gui.ctcships.dock.private"));
         accessButton.active = menu.viewerIsOwner();
         super.render(g, mouseX, mouseY, partialTick);
+        if (menu.ship() != null && !menu.ship().canRemoveTank()) {
+            g.drawString(font, Component.translatable("gui.ctcships.dock.tank_locked"),
+                    leftPos + 8, topPos + 33, 0xFF942820, false);
+        }
         renderTooltip(g, mouseX, mouseY);
     }
 
@@ -80,7 +85,8 @@ public class DockScreen extends AbstractContainerScreen<DockMenu> {
             Component label = Component.translatable(SLOT_LABELS[i]);
             g.pose().pushPose();
             g.pose().translate(DockMenu.SLOT_X[i] + 8, DockMenu.SLOT_Y + 20, 0);
-            g.pose().scale(0.75F, 0.75F, 1);
+            float scale = Math.min(0.75F, 26f / Math.max(1, font.width(label)));
+            g.pose().scale(scale, scale, 1);
             g.drawString(font, label, -font.width(label) / 2, 0, 0xFF404040, false);
             g.pose().popPose();
         }

@@ -50,11 +50,27 @@ neoForge {
     }
 }
 
+// Ponder is a library nested in Create's jar; unpack it for the compile classpath
+configurations { createJar { transitive = false } }
+def createLibsDir = layout.buildDirectory.dir('create-libs')
+def extractCreateLibs = tasks.register('extractCreateLibs', Copy) {
+    from({ zipTree(configurations.createJar.singleFile) }) {
+        include 'META-INF/jarjar/ponder-*.jar'
+        eachFile { path = name }
+        includeEmptyDirs = false
+    }
+    into createLibsDir
+}
+def createLibs = fileTree(createLibsDir) { include '*.jar' }
+
 dependencies {
     // Ad Astra: planets, planet selection screen, gravity/oxygen APIs. For dev runs, put Ad Astra and its
     // dependencies (resourcefullib, resourcefulconfig, common_storage_lib) into run/mods.
     compileOnly "maven.modrinth:ad-astra:${ad_astra_version}"
     compileOnly "maven.modrinth:resourceful-lib:${resourcefullib_version}"
+    // Optional: Ponder scenes (client/ShipsPonder). For dev runs put the Create jar into run/mods.
+    createJar "maven.modrinth:LNytGWDc:${create_modrinth_version}"
+    compileOnly files(createLibs) { builtBy extractCreateLibs }
 }
 
 // Expand gradle.properties values into neoforge.mods.toml

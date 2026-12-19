@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MNM",
+    "FGF",
+    "ETE"
+  ],
+  "key": {
+    "N": {
+      "item": "ad_astra:rocket_nose_cone"
+    },
+    "F": {
+      "item": "ad_astra:rocket_fin"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "E": {
+      "item": "ad_astra:steel_engine"
+    },
+    "T": {
+      "item": "ad_astra:steel_tank"
+    },
+    "M": {
+      "item": "minecraft:barrel"
+    }
+  },
+  "result": {
+    "id": "ctcships:ironwhale",
+    "count": 1
+  }
+}

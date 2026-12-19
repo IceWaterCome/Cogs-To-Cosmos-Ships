@@ -24,6 +24,7 @@ public final class CtcShips {
 
     public CtcShips(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, ShipsConfig.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, HudConfig.SPEC);
         ModRegistries.register(modBus);
         modBus.addListener(ShipActionPayload::register);
         AdAstraTravel.registerLifeSupport();

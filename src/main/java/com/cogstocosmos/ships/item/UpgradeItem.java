@@ -15,13 +15,15 @@ public class UpgradeItem extends Item {
         ANTI_GRAVITY_ENGINE,
         LAUNCH_THRUSTER,
         LIFE_SUPPORT,
-        NAVIGATION
+        NAVIGATION,
+        FUEL_TANK,
+        FUEL_EFFICIENCY
     }
 
     private final Kind kind;
     private final int tier;
 
-    /** @param tier launch thruster tier 1-4 (which planets it reaches); 0 for the other kinds */
+    /** @param tier 1-4 for thrusters, tanks and efficiency upgrades, 0 for untiered upgrades */
     public UpgradeItem(Kind kind, int tier, Properties properties) {
         super(properties.stacksTo(1));
         this.kind = kind;
@@ -38,7 +40,12 @@ public class UpgradeItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.ctcships.upgrade." + kind.name().toLowerCase(Locale.ROOT), tier)
+        int value = switch (kind) {
+            case FUEL_TANK -> tier * 50;
+            case FUEL_EFFICIENCY -> tier * 10;
+            default -> tier;
+        };
+        tooltip.add(Component.translatable("tooltip.ctcships.upgrade." + kind.name().toLowerCase(Locale.ROOT), value)
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.ctcships.upgrade.install").withStyle(ChatFormatting.DARK_GRAY));
     }

@@ -28,7 +28,7 @@ public final class ShipsConfig {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
         b.push("fuel");
-        FUEL_CAPACITY = b.comment("Fuel tank size in mB. A launch costs as much as an Ad Astra rocket launch (3000 mB by default).")
+        FUEL_CAPACITY = b.comment("Base tank capacity in mB before upgrades. Launch cost uses the Ad Astra base rate before efficiency discounts.")
                 .defineInRange("capacity", 6000, 1000, 1_000_000);
         b.pop();
 

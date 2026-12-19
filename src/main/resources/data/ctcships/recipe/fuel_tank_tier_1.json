@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PBP",
+    "ACA",
+    "PBP"
+  ],
+  "key": {
+    "P": {
+      "tag": "ad_astra:steel_plates"
+    },
+    "B": {
+      "item": "minecraft:glass"
+    },
+    "A": {
+      "item": "ad_astra:steel_tank"
+    },
+    "C": {
+      "item": "minecraft:bucket"
+    }
+  },
+  "result": {
+    "id": "ctcships:fuel_tank_tier_1",
+    "count": 1
+  }
+}

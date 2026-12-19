@@ -33,3 +33,11 @@ type = "required"
 versionRange = "[1.16,)"
 ordering = "AFTER"
 side = "BOTH"
+
+# Ponder scenes for the ship, the dock and the upgrades (Ponder comes with Create)
+[[dependencies.${mod_id}]]
+modId = "ponder"
+type = "optional"
+versionRange = "[1.0.80,)"
+ordering = "NONE"
+side = "CLIENT"

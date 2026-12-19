@@ -13,18 +13,22 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
 public class ShipRenderer extends EntityRenderer<ShipEntity> {
-    private static final ResourceLocation TEXTURE = CtcShips.id("textures/entity/ship.png");
-    private static final ResourceLocation GLOW = CtcShips.id("textures/entity/ship_emissive.png");
+    private final String model;
+    private final ResourceLocation texture;
+    private final ResourceLocation glow;
 
-    public ShipRenderer(EntityRendererProvider.Context context) {
+    public ShipRenderer(EntityRendererProvider.Context context, String model) {
         super(context);
+        this.model = model;
+        texture = CtcShips.id("textures/entity/" + model + ".png");
+        glow = CtcShips.id("textures/entity/" + model + "_emissive.png");
         this.shadowRadius = 2.6F;
     }
 
     @Override
     public void render(ShipEntity ship, float yaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffers, int packedLight) {
-        ShipMesh mesh = ShipMesh.get();
+        ShipMesh mesh = ShipMesh.get(model);
         if (mesh != null) {
             poseStack.pushPose();
             // Full orientation (pitch, yaw, roll) about the middle of the hull
@@ -36,10 +40,10 @@ public class ShipRenderer extends EntityRenderer<ShipEntity> {
             // Lean into sideways movement, and sway a little while hovering
             poseStack.mulPose(Axis.ZP.rotationDegrees(ship.visualRoll(partialTick) + (float) Math.sin(time * 0.06F) * 0.8F * hover));
             poseStack.translate(0, -ShipEntity.MODEL_PIVOT, 0);
-            mesh.render(poseStack.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),
+            mesh.render(poseStack.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(texture)),
                     packedLight, OverlayTexture.NO_OVERLAY, false);
             if (mesh.hasGlowing()) {
-                mesh.render(poseStack.last(), buffers.getBuffer(RenderType.eyes(GLOW)),
+                mesh.render(poseStack.last(), buffers.getBuffer(RenderType.eyes(glow)),
                         LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, true);
             }
             poseStack.popPose();
@@ -49,6 +53,6 @@ public class ShipRenderer extends EntityRenderer<ShipEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(ShipEntity ship) {
-        return TEXTURE;
+        return texture;
     }
 }

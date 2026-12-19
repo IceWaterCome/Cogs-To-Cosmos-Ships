@@ -61,7 +61,7 @@ import org.joml.Vector3f;
  * gravity of its own, so it hovers when no key is held. With no pilot, the server slows it to a stop.
  */
 public class ShipEntity extends Entity {
-    public static final int CARGO_SIZE = 27;
+    private static final int LEGACY_CARGO_SIZE = 27;
     public static final int FUEL_IN = 0;
     public static final int FUEL_OUT = 1;
 
@@ -71,6 +71,10 @@ public class ShipEntity extends Entity {
             fluidTag("tier_1_rocket_fuel"), fluidTag("tier_2_rocket_fuel"),
             fluidTag("tier_3_rocket_fuel"), fluidTag("tier_4_rocket_fuel")};
 
+    private static final EntityDataAccessor<Integer> CARGO_USED =
+            SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> DOCK_NAME =
+            SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> FUEL_AMOUNT =
             SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> FUEL_FLUID =
@@ -84,7 +88,12 @@ public class ShipEntity extends Entity {
     public static final int UPGRADE_SLOTS = UpgradeItem.Kind.values().length;
     public static final int CARD_SLOTS = 3;
 
-    /** Installed upgrades for clients: bit 0 anti-gravity engine, 1 life support, 2 navigation, bits 3+ thruster tier. */
+    private static final EntityDataAccessor<Boolean> GRAVITY_ON =
+            SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> BASE_CAPACITY =
+            SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    private int burnRemainder;
+    // Flags 0..2: engine, life support, navigation. Three bits each for thruster, tank and efficiency.
     private static final EntityDataAccessor<Integer> UPGRADE_BITS =
             SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 
@@ -166,7 +175,8 @@ public class ShipEntity extends Entity {
     /** Reads the local pilot's keys; set by the client setup, a no-op on a dedicated server. */
     public static Function<ShipEntity, ShipInput> inputReader = ship -> ShipInput.NONE;
 
-    private final SimpleContainer cargo = new SimpleContainer(CARGO_SIZE);
+    private final ModRegistries.ShipModel model;
+    private SimpleContainer cargo;
     private final SimpleContainer fuelSlots = new SimpleContainer(2);
     /** Installed upgrades, one slot per UpgradeItem.Kind (the ordinal is the slot). Changed at a ship dock. */
     private final SimpleContainer upgrades = new SimpleContainer(UPGRADE_SLOTS);
@@ -188,9 +198,12 @@ public class ShipEntity extends Entity {
 
     public ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
         super(type, level);
+        model = ModRegistries.modelFor(type);
+        cargo = new SimpleContainer(cargoCapacity());
         this.blocksBuilding = true;
         if (!level.isClientSide) {
-            this.tank.setCapacity(ShipsConfig.FUEL_CAPACITY.get());
+            entityData.set(BASE_CAPACITY, ShipsConfig.FUEL_CAPACITY.get());
+            tank.setCapacity(fuelCapacity());
             this.upgrades.addListener(container -> syncUpgrades());
         }
     }
@@ -212,20 +225,32 @@ public class ShipEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(CARGO_USED, 0);
+        builder.define(DOCK_NAME, "");
         builder.define(FUEL_AMOUNT, 0);
         builder.define(FUEL_FLUID, "minecraft:empty");
         builder.define(ORIENTATION, new Quaternionf());
         builder.define(MODE, MODE_NORMAL);
         builder.define(UPGRADE_BITS, 0);
+        builder.define(GRAVITY_ON, false);
+        builder.define(BASE_CAPACITY, ShipsConfig.FUEL_CAPACITY.getDefault());
         builder.define(DOCK_TARGET, Optional.empty());
     }
 
     private void syncUpgrades() {
         UpgradeItem thruster = upgrade(UpgradeItem.Kind.LAUNCH_THRUSTER);
+        UpgradeItem storage = upgrade(UpgradeItem.Kind.FUEL_TANK);
+        UpgradeItem economy = upgrade(UpgradeItem.Kind.FUEL_EFFICIENCY);
         entityData.set(UPGRADE_BITS, (upgrade(UpgradeItem.Kind.ANTI_GRAVITY_ENGINE) != null ? 1 : 0)
                 | (upgrade(UpgradeItem.Kind.LIFE_SUPPORT) != null ? 2 : 0)
                 | (upgrade(UpgradeItem.Kind.NAVIGATION) != null ? 4 : 0)
-                | (thruster != null ? thruster.tier() << 3 : 0));
+                | (thruster != null ? thruster.tier() << 3 : 0)
+                | (storage != null ? storage.tier() << 6 : 0)
+                | (economy != null ? economy.tier() << 9 : 0));
+        tank.setCapacity(fuelCapacity());
+        if (!hasAntiGravityEngine()) {
+            entityData.set(GRAVITY_ON, false);
+        }
     }
 
     public boolean hasAntiGravityEngine() {
@@ -239,7 +264,70 @@ public class ShipEntity extends Entity {
 
     /** Tier of the installed launch thruster (which planets it reaches), 0 without one. */
     public int thrusterTier() {
-        return entityData.get(UPGRADE_BITS) >> 3;
+        return (entityData.get(UPGRADE_BITS) >> 3) & 7;
+    }
+
+    public int tankTier() {
+        return (entityData.get(UPGRADE_BITS) >> 6) & 7;
+    }
+
+    public int efficiencyTier() {
+        return (entityData.get(UPGRADE_BITS) >> 9) & 7;
+    }
+
+    public int launchCost(FluidStack fuel) {
+        return FuelEconomy.launchCost(AdAstraTravel.launchCost(fuel), efficiencyTier());
+    }
+
+    public boolean canRemoveTank() {
+        int amount = level().isClientSide ? entityData.get(FUEL_AMOUNT) : tank.getFluidAmount();
+        return amount <= entityData.get(BASE_CAPACITY);
+    }
+
+    public boolean antiGravityOn() {
+        return hasAntiGravityEngine() && entityData.get(GRAVITY_ON);
+    }
+
+    public void toggleAntiGravity(ServerPlayer pilot) {
+        if (getControllingPassenger() != pilot) {
+            return;
+        }
+        String status;
+        if (!hasAntiGravityEngine()) {
+            status = "missing";
+        } else if (antiGravityOn()) {
+            entityData.set(GRAVITY_ON, false);
+            status = "off";
+        } else if (tank.isEmpty() && !pilot.getAbilities().instabuild) {
+            status = "empty";
+        } else {
+            entityData.set(GRAVITY_ON, true);
+            status = "on";
+        }
+        pilot.displayClientMessage(Component.translatable("message.ctcships.gravity." + status), true);
+    }
+
+    private void tickAntiGravity() {
+        if (!(getControllingPassenger() instanceof ServerPlayer pilot)) {
+            entityData.set(GRAVITY_ON, false);
+            return;
+        }
+        if (antiGravityOn() && !pilot.getAbilities().instabuild) {
+            burnRemainder += FuelEconomy.burnPerSecond(efficiencyTier());
+            if (burnRemainder >= FuelEconomy.UNITS_PER_MB) {
+                burnRemainder -= FuelEconomy.UNITS_PER_MB;
+                tank.drain(1, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            }
+            if (tank.isEmpty()) {
+                entityData.set(GRAVITY_ON, false);
+                pilot.displayClientMessage(Component.translatable("message.ctcships.gravity.empty"), true);
+            }
+        }
+        // Powered launch and atmospheric entry use their own thrust. Local dock flight needs hover.
+        if (mode() == MODE_DOCK && isGroundedByGravity()) {
+            setMode(MODE_NORMAL);
+            pilot.displayClientMessage(Component.translatable("message.ctcships.needs_anti_gravity"), true);
+        }
     }
 
     /** With the navigation system the ship takes coordinate cards, whose docks appear in the dock list. */
@@ -249,10 +337,10 @@ public class ShipEntity extends Entity {
 
     /**
      * True where the planet's gravity is too strong for the ship's own hover (config antiGravityThreshold) and no
-     * anti-gravity engine is installed: the ship cannot leave the ground there, and sinks if it is in the air.
+     * anti-gravity engine is running: the ship cannot leave the ground there, and sinks if it is in the air.
      */
     public boolean isGroundedByGravity() {
-        return !hasAntiGravityEngine()
+        return !antiGravityOn()
                 && AdAstraTravel.gravity(level()) + 0.001F >= ShipsConfig.ANTI_GRAVITY_THRESHOLD.get();
     }
 
@@ -271,7 +359,7 @@ public class ShipEntity extends Entity {
     }
 
     public int fuelCapacity() {
-        return ShipsConfig.FUEL_CAPACITY.get();
+        return FuelEconomy.capacity(entityData.get(BASE_CAPACITY), tankTier());
     }
 
     public SimpleContainer upgrades() {
@@ -336,6 +424,7 @@ public class ShipEntity extends Entity {
         boolean sameDimension = console.dimension() == level().dimension();
         double distance = Math.sqrt(Math.pow(pad.getX() + 0.5 - getX(), 2) + Math.pow(pad.getZ() + 0.5 - getZ(), 2));
         if (sameDimension && !inOrbit && distance <= ShipsConfig.DOCK_DIRECT_RANGE.get()) {
+            entityData.set(DOCK_NAME, name);
             entityData.set(DOCK_TARGET, Optional.of(pad));
             setMode(MODE_DOCK);
             player.displayClientMessage(Component.translatable("message.ctcships.dock.flying", name), true);
@@ -356,6 +445,7 @@ public class ShipEntity extends Entity {
         }
         pendingDock = GlobalPos.of(console.dimension(), pad);
         if (inOrbit) {
+            entityData.set(DOCK_NAME, name);
             arriveAboveDock();
             return;
         }
@@ -368,6 +458,7 @@ public class ShipEntity extends Entity {
             pendingDock = null;
             return;
         }
+        entityData.set(DOCK_NAME, name);
         setMode(MODE_CLIMB);
         player.displayClientMessage(Component.translatable("message.ctcships.dock.launching", name), true);
     }
@@ -377,7 +468,7 @@ public class ShipEntity extends Entity {
         if (player.getAbilities().instabuild) {
             return true;
         }
-        int cost = AdAstraTravel.launchCost(tank.getFluid());
+        int cost = launchCost(tank.getFluid());
         if (tank.getFluidAmount() < cost) {
             player.displayClientMessage(Component.translatable("message.ctcships.not_enough_fuel",
                     tank.getFluidAmount(), cost), true);
@@ -389,6 +480,7 @@ public class ShipEntity extends Entity {
 
     /** Server, at the atmosphere's edge: jumps to the same height above the pending dock and lets the autopilot land. */
     private void arriveAboveDock() {
+        String name = dockName();
         GlobalPos dock = pendingDock;
         pendingDock = null;
         net.minecraft.server.level.ServerLevel target = dock == null || getServer() == null ? null : getServer().getLevel(dock.dimension());
@@ -397,9 +489,12 @@ public class ShipEntity extends Entity {
             return;
         }
         Vec3 pos = new Vec3(dock.pos().getX() + 0.5, AdAstraTravel.atmosphereLeave(), dock.pos().getZ() + 0.5);
+        boolean powered = antiGravityOn();
         Entity moved = changeDimension(new net.minecraft.world.level.portal.DimensionTransition(
                 target, pos, Vec3.ZERO, getYRot(), 0.0F, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
         if (moved instanceof ShipEntity ship) {
+            ship.entityData.set(GRAVITY_ON, powered && ship.hasAntiGravityEngine());
+            ship.entityData.set(DOCK_NAME, name);
             ship.entityData.set(DOCK_TARGET, Optional.of(dock.pos()));
             ship.setMode(MODE_DOCK);
         }
@@ -447,7 +542,7 @@ public class ShipEntity extends Entity {
                 desiredSink = -Math.min(0.6, (dockCruiseY - getY()) * 0.15 + 0.05);
             } else {
                 desiredSink = 0;
-                double cruise = Math.min(ShipsConfig.FORWARD_SPEED.get() * 0.8, horizontal * 0.08 + 0.03);
+                double cruise = Math.min(maxForwardSpeed() * 0.8, horizontal * 0.08 + 0.03);
                 desired = new Vec3(dx / horizontal * cruise, 0, dz / horizontal * cruise);
                 if (horizontal > 2) {
                     autoYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
@@ -503,6 +598,36 @@ public class ShipEntity extends Entity {
         return Math.max(getY(), needed);
     }
 
+    public double maxForwardSpeed() {
+        return ShipsConfig.FORWARD_SPEED.get() * model.speedFactor();
+    }
+
+    public String modelId() {
+        return model.id();
+    }
+
+    public int cargoUsed() {
+        return entityData.get(CARGO_USED);
+    }
+
+    public String dockName() {
+        return entityData.get(DOCK_NAME);
+    }
+
+    public int cargoCapacity() {
+        return model.cargoRows() * 9;
+    }
+
+    // Old Kingfishers may still have cargo in the former third row.
+    private int visibleCargoSize() {
+        for (int i = cargoCapacity(); i < cargo.getContainerSize(); i++) {
+            if (!cargo.getItem(i).isEmpty()) {
+                return cargo.getContainerSize();
+            }
+        }
+        return cargoCapacity();
+    }
+
     public SimpleContainer cargo() {
         return cargo;
     }
@@ -532,6 +657,7 @@ public class ShipEntity extends Entity {
     /** Everything that travels with the ship item when it is picked up. */
     public void saveShipData(CompoundTag tag, HolderLookup.Provider registries) {
         tag.put("Cargo", ContainerHelper.saveAllItems(new CompoundTag(), cargo.getItems(), registries));
+        tag.putInt("GravityBurnRemainder", burnRemainder);
         tag.put("FuelSlots", ContainerHelper.saveAllItems(new CompoundTag(), fuelSlots.getItems(), registries));
         tag.put("Fuel", tank.writeToNBT(registries, new CompoundTag()));
         tag.put("Upgrades", ContainerHelper.saveAllItems(new CompoundTag(), upgrades.getItems(), registries));
@@ -547,8 +673,19 @@ public class ShipEntity extends Entity {
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         ownerName = tag.getString("OwnerName");
         if (tag.contains("Cargo")) {
+            if (cargoCapacity() < LEGACY_CARGO_SIZE) {
+                cargo = new SimpleContainer(LEGACY_CARGO_SIZE);
+            }
             loadContainer(cargo, tag.getCompound("Cargo"), registries);
+            if (visibleCargoSize() < cargo.getContainerSize()) {
+                SimpleContainer compact = new SimpleContainer(cargoCapacity());
+                for (int i = 0; i < cargoCapacity(); i++) {
+                    compact.setItem(i, cargo.getItem(i));
+                }
+                cargo = compact;
+            }
         }
+        burnRemainder = Mth.clamp(tag.getInt("GravityBurnRemainder"), 0, FuelEconomy.UNITS_PER_MB - 1);
         if (tag.contains("FuelSlots")) {
             loadContainer(fuelSlots, tag.getCompound("FuelSlots"), registries);
         }
@@ -630,8 +767,13 @@ public class ShipEntity extends Entity {
     }
 
     public void openMenu(ServerPlayer player) {
-        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new ShipMenu(id, inventory, this), getDisplayName()),
-                buf -> buf.writeVarInt(getId()));
+        int size = visibleCargoSize();
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) ->
+                new ShipMenu(id, inventory, this, size, cargoCapacity()), getDisplayName()), buf -> {
+            buf.writeVarInt(getId());
+            buf.writeVarInt(size);
+            buf.writeVarInt(cargoCapacity());
+        });
     }
 
     // ---- breaking and picking up ----
@@ -686,7 +828,7 @@ public class ShipEntity extends Entity {
     }
 
     public ItemStack toItem() {
-        ItemStack stack = new ItemStack(ModRegistries.SHIP_ITEM.get());
+        ItemStack stack = new ItemStack(model.item().get());
         CompoundTag data = new CompoundTag();
         saveShipData(data, registryAccess());
         stack.set(ModRegistries.SHIP_DATA.get(), CustomData.of(data));
@@ -710,7 +852,7 @@ public class ShipEntity extends Entity {
 
     @Override
     public ItemStack getPickResult() {
-        return new ItemStack(ModRegistries.SHIP_ITEM.get());
+        return new ItemStack(model.item().get());
     }
 
     // ---- ticking and flight ----
@@ -718,6 +860,15 @@ public class ShipEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide && isVehicle() && tickCount % 5 == 0) {
+            int occupied = 0;
+            for (ItemStack stack : cargo.getItems()) {
+                if (!stack.isEmpty()) {
+                    occupied++;
+                }
+            }
+            entityData.set(CARGO_USED, occupied);
+        }
         prevOrientation.set(orientation);
         if (isControlledByLocalInstance()) {
             lerpSteps = 0;
@@ -727,7 +878,10 @@ public class ShipEntity extends Entity {
             tickLerp();
         }
         if (!level().isClientSide) {
-            transferFuelItems();
+            tickAntiGravity();
+            if (tank.getFluidAmount() < tank.getCapacity()) {
+                transferFuelItems();
+            }
             serverTravelTick();
         } else {
             clientEffects();
@@ -750,7 +904,7 @@ public class ShipEntity extends Entity {
         ShipInput input = piloted ? inputReader.apply(this) : ShipInput.NONE;
         boolean grounded = isGroundedByGravity();
         boolean descending = !piloted || input.descend() || grounded;
-        double maxSpeed = ShipsConfig.FORWARD_SPEED.get();
+        double maxSpeed = maxForwardSpeed();
 
         // Throttle: W speeds up, S brakes and then reverses, nothing held coasts down
         double accel = ShipsConfig.THRUST_ACCELERATION.get();
@@ -838,6 +992,7 @@ public class ShipEntity extends Entity {
 
     private void setMode(int mode) {
         if (mode == MODE_NORMAL) {
+            entityData.set(DOCK_NAME, "");
             pendingDock = null;
         }
         if (mode != MODE_DOCK) {
@@ -925,9 +1080,11 @@ public class ShipEntity extends Entity {
         if (arrival != null) {
             pos = new Vec3(arrival[0] + 0.5, pos.y, arrival[1] + 0.5);
         }
+        boolean powered = antiGravityOn();
         Entity moved = changeDimension(new net.minecraft.world.level.portal.DimensionTransition(
                 target, pos, Vec3.ZERO, getYRot(), 0.0F, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
         if (moved instanceof ShipEntity ship) {
+            ship.entityData.set(GRAVITY_ON, powered && ship.hasAntiGravityEngine());
             ship.setMode(AdAstraTravel.isSpace(target) ? MODE_NORMAL : MODE_ENTRY);
         }
     }
@@ -1132,6 +1289,9 @@ public class ShipEntity extends Entity {
     @Override
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
+        if (!level().isClientSide) {
+            entityData.set(GRAVITY_ON, false);
+        }
         // Empty ships sit level, facing where the nose pointed, and sink to the ground (see fly())
         throttle = 0;
         strafe = 0;

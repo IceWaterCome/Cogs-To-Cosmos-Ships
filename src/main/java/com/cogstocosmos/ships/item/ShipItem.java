@@ -3,6 +3,8 @@ package com.cogstocosmos.ships.item;
 import com.cogstocosmos.ships.entity.ShipEntity;
 import com.cogstocosmos.ships.registry.ModRegistries;
 import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -22,8 +24,11 @@ import net.minecraft.world.phys.Vec3;
 
 /** Places a ship; a picked-up ship keeps its cargo and fuel in {@link ModRegistries#SHIP_DATA}. */
 public class ShipItem extends Item {
-    public ShipItem(Properties properties) {
+    private final Supplier<EntityType<ShipEntity>> type;
+
+    public ShipItem(Properties properties, Supplier<EntityType<ShipEntity>> type) {
         super(properties);
+        this.type = type;
     }
 
     @Override
@@ -31,7 +36,7 @@ public class ShipItem extends Item {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
         Vec3 at = new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-        ShipEntity ship = ModRegistries.SHIP.get().create(level);
+        ShipEntity ship = type.get().create(level);
         if (ship == null) {
             return InteractionResult.FAIL;
         }
@@ -65,10 +70,13 @@ public class ShipItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        var model = ModRegistries.modelFor(type.get());
+        tooltip.add(Component.translatable("tooltip.ctcships.performance",
+                Math.round(model.speedFactor() * 100), model.cargoRows() * 9).withStyle(ChatFormatting.GRAY));
         CustomData data = stack.get(ModRegistries.SHIP_DATA.get());
         if (data != null) {
             CompoundTag tag = data.copyTag();
-            int fuel = tag.getCompound("Fuel").getInt("Amount");
+            int fuel = tag.getCompound("Fuel").getCompound("Fluid").getInt("amount");
             tooltip.add(Component.translatable("tooltip.ctcships.ship.fuel", fuel).withStyle(ChatFormatting.GRAY));
             if (tag.hasUUID("Owner")) {
                 tooltip.add(Component.translatable("tooltip.ctcships.ship.owner", tag.getString("OwnerName"))

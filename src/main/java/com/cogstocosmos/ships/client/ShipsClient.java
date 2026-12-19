@@ -21,7 +21,6 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
-import com.cogstocosmos.ships.ShipsConfig;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import com.cogstocosmos.ships.network.ShipOrientationPayload;
 import org.joml.Quaternionf;
@@ -52,6 +51,8 @@ public final class ShipsClient {
     public static final KeyMapping TRAVEL = new KeyMapping("key.ctcships.travel",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F, CATEGORY);
 
+    public static final KeyMapping GRAVITY = new KeyMapping("key.ctcships.gravity",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
     public static final KeyMapping FIND_DOCK = new KeyMapping("key.ctcships.find_dock",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
 
@@ -82,10 +83,17 @@ public final class ShipsClient {
         NeoForge.EVENT_BUS.addListener(ShipsClient::onRenderFrame);
         NeoForge.EVENT_BUS.addListener(ShipsClient::onComputeFov);
         modBus.addListener(ShipHud::register);
+        NeoForge.EVENT_BUS.addListener(ShipHud::projectDock);
+        // Ponder comes with Create; without it the mod simply has no scenes
+        if (net.neoforged.fml.ModList.get().isLoaded("ponder")) {
+            ShipsPonder.register();
+        }
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModRegistries.SHIP.get(), ShipRenderer::new);
+        for (var model : ModRegistries.SHIPS) {
+            event.registerEntityRenderer(model.entity().get(), context -> new ShipRenderer(context, model.id()));
+        }
     }
 
     private static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
@@ -112,6 +120,7 @@ public final class ShipsClient {
         event.register(DESCEND);
         event.register(TRAVEL);
         event.register(FIND_DOCK);
+        event.register(GRAVITY);
     }
 
     private static ShipInput readInput(ShipEntity ship) {
@@ -149,6 +158,11 @@ public final class ShipsClient {
         } else if (!inShip) {
             soundShip = null;
         }
+        while (GRAVITY.consumeClick()) {
+            if (inShip && mc.screen == null) {
+                PacketDistributor.sendToServer(new ShipActionPayload(ShipActionPayload.TOGGLE_GRAVITY));
+            }
+        }
         while (FIND_DOCK.consumeClick()) {
             if (inShip) {
                 PacketDistributor.sendToServer(new ShipActionPayload(ShipActionPayload.FIND_DOCK));
@@ -175,7 +189,7 @@ public final class ShipsClient {
     private static void onClientTickPre(ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.player.getVehicle() instanceof ShipEntity && mc.screen == null) {
-            for (KeyMapping roll : new KeyMapping[]{ROLL_LEFT, ROLL_RIGHT, TRAVEL, DESCEND}) {
+            for (KeyMapping roll : new KeyMapping[]{ROLL_LEFT, ROLL_RIGHT, TRAVEL, DESCEND, GRAVITY, INVENTORY, FIND_DOCK}) {
                 for (KeyMapping vanilla : new KeyMapping[]{mc.options.keyDrop, mc.options.keyInventory, mc.options.keySwapOffhand}) {
                     if (vanilla.same(roll)) {
                         while (vanilla.consumeClick()) {
@@ -199,7 +213,7 @@ public final class ShipsClient {
     /** The view widens a little with speed. */
     private static void onComputeFov(ViewportEvent.ComputeFov event) {
         if (event.getCamera().getEntity().getVehicle() instanceof ShipEntity ship) {
-            double top = Math.max(0.1, ShipsConfig.FORWARD_SPEED.get());
+            double top = Math.max(0.1, ship.maxForwardSpeed());
             double share = Math.min(1.0, ship.speed((float) event.getPartialTick()) / top);
             event.setFOV(event.getFOV() * (1.0 + 0.12 * share * share));
         }

@@ -21,9 +21,9 @@ import org.jetbrains.annotations.Nullable;
  * upgrade in a slot installs it, taking it out removes it. Without a ship the slots accept nothing.
  */
 public class DockMenu extends AbstractContainerMenu {
-    public static final int SLOT_Y = 40;
-    public static final int[] SLOT_X = {20, 60, 100, 140};
-    public static final int PLAYER_INV_Y = 84;
+    public static final int SLOT_Y = 44;
+    public static final int[] SLOT_X = {10, 38, 66, 94, 122, 150};
+    public static final int PLAYER_INV_Y = 90;
     public static final int DATA_COUNT = 2;
     /** {@link #clickMenuButton} id: switch between public and private (owner only). */
     public static final int BUTTON_TOGGLE_PUBLIC = 0;
@@ -48,6 +48,11 @@ public class DockMenu extends AbstractContainerMenu {
                 public boolean mayPlace(ItemStack stack) {
                     return DockMenu.this.ship != null
                             && stack.getItem() instanceof UpgradeItem upgrade && upgrade.kind() == kind;
+                }
+
+                @Override
+                public boolean mayPickup(Player player) {
+                    return kind != UpgradeItem.Kind.FUEL_TANK || ship == null || ship.canRemoveTank();
                 }
 
                 @Override
@@ -112,7 +117,7 @@ public class DockMenu extends AbstractContainerMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (!slot.hasItem()) {
+        if (!slot.hasItem() || !slot.mayPickup(player)) {
             return ItemStack.EMPTY;
         }
         ItemStack stack = slot.getItem();

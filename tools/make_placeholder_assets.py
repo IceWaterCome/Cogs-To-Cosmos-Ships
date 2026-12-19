@@ -206,7 +206,7 @@ def data():
                                                        "R": "minecraft:redstone", "E": "minecraft:ender_pearl",
                                                        "G": "minecraft:glass_pane"})
     shaped("coordinate_card", ["PRP", " # "], {"P": "minecraft:paper", "R": "minecraft:redstone",
-                                              "#": "#ad_astra:steel_plates"}, 2)
+                                              "#": "#ad_astra:steel_plates"})
     for tier, metal in ((1, "steel"), (2, "desh"), (3, "ostrum"), (4, "calorite")):
         shaped(f"launch_thruster_tier_{tier}", ["#T#", "#E#", "F F"],
                {"#": f"#ad_astra:{metal}_plates", "T": f"ad_astra:{metal}_tank", "E": f"ad_astra:{metal}_engine",
@@ -219,7 +219,7 @@ def lang():
         "block.ctcships.dock_plating": "Dock Plating",
         "item.ctcships.anti_gravity_engine": "Anti-Gravity Engine",
         "item.ctcships.life_support": "Life Support System",
-        "tooltip.ctcships.upgrade.anti_gravity_engine": "Ship upgrade: fly on high-gravity planets",
+        "tooltip.ctcships.upgrade.anti_gravity_engine": "Toggle in flight. Burns 10 mB/s before efficiency upgrades.",
         "tooltip.ctcships.upgrade.launch_thruster": "Ship upgrade: launch to tier %s planets",
         "tooltip.ctcships.upgrade.life_support": "Ship upgrade: air and shelter for the pilot",
         "tooltip.ctcships.upgrade.install": "Install at a Ship Dock",
@@ -268,7 +268,7 @@ def lang():
         "block.ctcships.dock_plating": "船坞甲板",
         "item.ctcships.anti_gravity_engine": "反重力引擎",
         "item.ctcships.life_support": "生命维持系统",
-        "tooltip.ctcships.upgrade.anti_gravity_engine": "飞船升级：可在高重力星球飞行",
+        "tooltip.ctcships.upgrade.anti_gravity_engine": "驾驶时可开关，基础燃耗 10 mB/秒",
         "tooltip.ctcships.upgrade.launch_thruster": "飞船升级：可发射前往 %s 级星球",
         "tooltip.ctcships.upgrade.life_support": "飞船升级：为驾驶员提供空气和庇护",
         "tooltip.ctcships.upgrade.install": "在船坞安装",

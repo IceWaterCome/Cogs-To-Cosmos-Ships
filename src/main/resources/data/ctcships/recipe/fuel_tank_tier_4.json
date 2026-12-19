@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PBP",
+    "ACA",
+    "PBP"
+  ],
+  "key": {
+    "P": {
+      "tag": "ad_astra:calorite_plates"
+    },
+    "B": {
+      "item": "minecraft:glass"
+    },
+    "A": {
+      "item": "ad_astra:calorite_tank"
+    },
+    "C": {
+      "item": "ctcships:fuel_tank_tier_3"
+    }
+  },
+  "result": {
+    "id": "ctcships:fuel_tank_tier_4",
+    "count": 1
+  }
+}
