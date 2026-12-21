@@ -108,7 +108,7 @@ public final class YardScreen extends AbstractContainerScreen<YardMenu> {
                 for (int x = 0; x < 9; x++) {
                     boolean beam = z == 1 || z == 7;
                     boolean rail = x == 0 || x == 8;
-                    int color = beam && rail ? 0xFFE5814E : beam && x == 4 ? 0xFFFFE887 :
+                    int color = beam && rail ? 0xFF8C9EAF : beam && x == 4 ? 0xFFD8FFFF :
                             beam || rail && z > 1 && z < 7 ? 0xFF72C8CE : 0xFF476075;
                     g.fill(106 + x * 7, 30 + z * 7, 112 + x * 7, 36 + z * 7, color);
                 }

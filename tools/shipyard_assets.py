@@ -24,12 +24,18 @@ def tile(name):
     d = ImageDraw.Draw(img)
     d.rectangle((1,1,14,14),'#4c5d65','#77878a')
     d.rectangle((2,2,13,13),'#24343c','#15242b')
-    if name == 'yard_frame':
-        for x, end in ((2,13),(13,2)):
-            d.line((x,2,end,13),'#151c22',4)
-            d.line((x,2,end,13),'#ad592e',3)
-            d.line((x,2,end,13),'#efac57')
-        d.rectangle((6,6,9,9),'#bc7e46','#433634')
+    if name in ('yard_frame', 'yard_brace'):
+        # Short UV spans on the extrusions show a rolled edge without adding opaque faces.
+        steel = name == 'yard_frame'
+        d.rectangle((0,0,15,15), '#435364' if steel else '#8499a6')
+        for i,c in [(0,'#263444'), (1,'#728494'), (7,'#394758'), (14,'#374657'), (15,'#1c2936')]:
+            d.line((i,0,i,15), c if steel else '#a4b8bc')
+        for y in (0, 15):
+            d.line((0,y,15,y),'#2a3845' if steel else '#5f7180')
+        for x in (1,14):
+            for y in (1,14): d.point((x,y),'#c9d9e0')
+        img.save(a/f'textures/block/{name}.png')
+        return
     elif name == 'shipyard_top':
         d.rectangle((3,3,12,12),'#134566','#d49249')
         for y in range(4,12,3):
@@ -46,7 +52,7 @@ def tile(name):
     img.save(a/f'textures/block/{name}.png')
 
 
-for n in ('shipyard_top','shipyard_side','yard_frame'):
+for n in ('shipyard_top','shipyard_side','yard_frame','yard_brace'):
     tile(n)
 for n in ('shipyard','yard_frame'):
     block='ctcships:block/'+n
@@ -57,7 +63,33 @@ for n in ('shipyard','yard_frame'):
     write(data/f'loot_table/blocks/{n}.json',{'type':'minecraft:block','pools':[{'rolls':1,
         'entries':[{'type':'minecraft:item','name':'ctcships:'+n}],
         'conditions':[{'condition':'minecraft:survives_explosion'}]}]})
-write(a/'models/block/yard_frame.json',{'parent':'minecraft:block/cube_all','textures':{'all':'ctcships:block/yard_frame'}})
+def frame_model():
+    elements = []
+    def bar(start, end, rotation=None):
+        element = {'from':start,'to':end,'faces':{face:{'texture':'#brace' if rotation else '#rail'}
+                  for face in ('down','up','north','south','west','east')}}
+        if rotation:
+            element['rotation'] = rotation
+            for face in element['faces'].values():
+                face['uv'] = [7,0,9,16]
+        elements.append(element)
+
+    # Twelve perimeter bars and four inset diagonal struts leave the centre open.
+    for x in (0,14):
+        for z in (0,14):
+            bar([x,0,z],[x+2,16,z+2])
+    for y in (0,14):
+        for edge in (0,14):
+            bar([2,y,edge],[14,y+2,edge+2])
+            bar([edge,y,2],[edge+2,y+2,14])
+    for edge in (0.5,14.5):
+        bar([7.3,-1,edge],[8.7,17,edge+1],{'origin':[8,8,8],'axis':'z','angle':45})
+        bar([edge,-1,7.3],[edge+1,17,8.7],{'origin':[8,8,8],'axis':'x','angle':45})
+    return {'parent':'minecraft:block/block','textures':{'particle':'#rail','rail':'ctcships:block/yard_frame',
+            'brace':'ctcships:block/yard_brace'},'elements':elements}
+
+
+write(a/'models/block/yard_frame.json', frame_model())
 write(a/'models/block/shipyard.json',{'parent':'minecraft:block/cube_bottom_top','textures':
       {'side':'ctcships:block/shipyard_side','top':'ctcships:block/shipyard_top','bottom':'ctcships:block/yard_frame'}})
 pick=root/'data/minecraft/tags/block/mineable/pickaxe.json'
@@ -65,7 +97,7 @@ tag=json.loads(pick.read_text('utf8'))
 for n in ['ctcships:shipyard','ctcships:yard_frame']:
     if n not in tag['values']: tag['values'].append(n)
 write(pick,tag)
-recipe('yard_frame',['S S',' C ','S S'],{'S':'#ad_astra:steel_plates','C':'minecraft:copper_ingot'},8)
+recipe('yard_frame',['S S',' C ','S S'],{'S':'#ad_astra:steel_plates','C':'minecraft:iron_ingot'},8)
 recipe('shipyard',['FCF','RBR','PPP'],{'F':'ctcships:yard_frame','C':'minecraft:comparator',
        'R':'minecraft:redstone','B':'minecraft:crafting_table','P':'ctcships:dock_plating'})
 for model,material,accent in [('ship','copper_ingot','#ef9b51'),('kingfisher','oxidized_copper','#60edc7'),('ironwhale','barrel','#e4bd82')]:

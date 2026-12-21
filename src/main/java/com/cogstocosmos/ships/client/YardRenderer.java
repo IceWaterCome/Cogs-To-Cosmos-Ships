@@ -1,6 +1,6 @@
 package com.cogstocosmos.ships.client;
 
-import com.cogstocosmos.ships.registry.ModRegistries;
+import net.minecraft.core.Direction;
 import com.cogstocosmos.ships.yard.YardBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -56,13 +56,12 @@ public final class YardRenderer implements BlockEntityRenderer<YardBlockEntity> 
         // A fused yard keeps its crane: parked at the console's end while idle, rolled in last when the yard forms
         boolean working = mesh != null && t < 1;
         if (working || form > .75f) {
-            // The bridge rides beneath the two rails. The copper carriage traverses the beam.
+            // The bridge rides beneath the two rails. The steel carriage traverses the beam.
             float z = working ? (t - .5f) * 8 : -3.4f - 6 * (1 - ease((form - .75f) / .25f));
             double x = working ? Math.sin(t * Math.PI * 12) * 1.65 : 0;
-            for (int i = -3; i <= 3; i++) {
-                part(pose, buffers, ModRegistries.YARD_FRAME.get(), i, 3.85, z, 1, .3, .55, light);
-            }
-            part(pose, buffers, Blocks.COPPER_BLOCK, x, 3.6, z, .86, .64, .88, light);
+            truss(pose, buffers, light, -4, 3.79, z, Direction.EAST, 8, .15, 12);
+            part(pose, buffers, Blocks.POLISHED_DEEPSLATE, x, 3.6, z, .86, .64, .88, light);
+            part(pose, buffers, Blocks.SEA_LANTERN, x, 3.48, z, .88, .055, .9, LightTexture.FULL_BRIGHT);
             part(pose, buffers, Blocks.IRON_BLOCK, x, 3.07, z, .29, .42, .29, light);
             part(pose, buffers, Blocks.SEA_LANTERN, x, 2.77, z, .19, .2, .19,
                     yard.assembling() ? LightTexture.FULL_BRIGHT : light);
@@ -79,8 +78,8 @@ public final class YardRenderer implements BlockEntityRenderer<YardBlockEntity> 
         var base = StructureBoxes.sprite("ctcships:block/dock_plating_base");
         var plate = StructureBoxes.sprite("ctcships:block/dock_plating");
         var frame = StructureBoxes.sprite("ctcships:block/yard_frame");
-        var copper = StructureBoxes.sprite("minecraft:block/copper_block");
-        var glow = StructureBoxes.sprite("minecraft:block/glowstone");
+        var foot = StructureBoxes.sprite("minecraft:block/polished_deepslate");
+        var trim = StructureBoxes.sprite("ctcships:block/yard_brace");
         var lamp = StructureBoxes.sprite("minecraft:block/sea_lantern");
         var dark = StructureBoxes.sprite("minecraft:block/gray_concrete");
         float legs = ease(form / .45f), rails = ease((form - .35f) / .4f), fit = ease((form - .75f) / .25f);
@@ -97,25 +96,21 @@ public final class YardRenderer implements BlockEntityRenderer<YardBlockEntity> 
             double x = 4 * sx;
             for (int sz = -1; sz <= 1; sz += 2) {
                 double z = 3 * sz;
-                boxes.box(x - .45, 0, z - .45, x + .45, .5, z + .45, copper);
-                boxes.box(x - .28, .5, z - .28, x + .28, .5 + 3.5 * legs, z + .28, frame);
-            }
-            if (rails > 0) {
-                // Side rails, closing from both legs
-                double half = 2.72 * rails;
-                boxes.box(x - .2, 4.1, -2.72, x + .2, 4.5, -2.72 + half, frame);
-                boxes.box(x - .2, 4.1, 2.72 - half, x + .2, 4.5, 2.72, frame);
+                boxes.box(x - .48, 0, z - .48, x + .48, .18, z + .48, foot);
+                boxes.box(x - .4, .18, z - .4, x + .4, .44, z + .4, frame);
+                boxes.box(x - .44, .44, z - .44, x + .44, .5, z + .44, trim);
+                truss(pose, buffers, light, x, .5, z, Direction.UP, 3.5 * legs, .26, 4);
+                truss(pose, buffers, light, x, 4.3, sz * 2.74, sz < 0 ? Direction.SOUTH : Direction.NORTH,
+                        2.74 * rails, .18, 4);
             }
         }
         for (int sz = -1; sz <= 1; sz += 2) {
             double z = 3 * sz;
-            if (rails > 0) {
-                double half = 4.5 * rails;
-                boxes.light(light).box(-4.5, 4, z - .3, -4.5 + half, 4.6, z + .3, frame);
-                boxes.box(4.5 - half, 4, z - .3, 4.5, 4.6, z + .3, frame);
-            }
+            truss(pose, buffers, light, -4.5, 4.3, z, Direction.EAST, 4.5 * rails, .25, 5);
+            truss(pose, buffers, light, 4.5, 4.3, z, Direction.WEST, 4.5 * rails, .25, 5);
             if (fit > 0) {
-                boxes.light(LightTexture.FULL_BRIGHT).box(-.3, 4 - .28 * fit, z - .3, .3, 4, z + .3, glow);
+                boxes.light(light).box(-.86, 4.31 - .18 * fit, z - .29, .86, 4.31, z + .29, foot);
+                boxes.light(LightTexture.FULL_BRIGHT).box(-.7, 4.31 - .28 * fit, z - .2, .7, 4.31 - .18 * fit, z + .2, lamp);
             }
         }
         // Guide lights down both sides of the hall; a bright pair runs from the console to the far end
@@ -128,6 +123,49 @@ public final class YardRenderer implements BlockEntityRenderer<YardBlockEntity> 
                 }
             }
         }
+    }
+
+    // Local Y follows the beam. Opposite faces share the same zigzag in silhouette.
+    private static void truss(PoseStack pose, MultiBufferSource buffers, int light, double x, double y, double z,
+                              Direction direction, double length, double r, int bays) {
+        if (length < .01) return;
+        pose.pushPose();
+        pose.translate(x, y, z);
+        switch (direction) {
+            case EAST, WEST -> pose.mulPose(Axis.ZP.rotationDegrees(-90 * direction.getStepX()));
+            case SOUTH, NORTH -> pose.mulPose(Axis.XP.rotationDegrees(90 * direction.getStepZ()));
+        }
+        var steel = StructureBoxes.sprite("ctcships:block/yard_frame");
+        var brace = StructureBoxes.sprite("ctcships:block/yard_brace");
+        var boxes = new StructureBoxes(pose, buffers, light);
+        double w = r * .21;
+        for (int a = -1; a <= 1; a += 2) {
+            for (int b = -1; b <= 1; b += 2) {
+                boxes.box(a*r-w, 0, b*r-w, a*r+w, length, b*r+w, steel);
+            }
+            for (double end : new double[]{0, length - w}) {
+                boxes.box(-r+w, end, a*r-w, r-w, end+w, a*r+w, steel);
+                boxes.box(a*r-w, end, -r+w, a*r+w, end+w, r-w, steel);
+            }
+        }
+        double pitch = length / bays;
+        double half = Math.hypot(2*r, pitch) / 2;
+        float angle = (float) Math.toDegrees(Math.atan2(2*r, pitch));
+        for (int side = 0; side < 4; side++) {
+            if (direction != Direction.UP && side % 2 != Math.abs(direction.getStepZ())) continue;
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(90 * side));
+            for (int i = 0; i < bays; i++) {
+                pose.pushPose();
+                pose.translate(0, pitch * (i + .5), r);
+                pose.mulPose(Axis.ZP.rotationDegrees((i % 2 == 0) == (side < 2) ? angle : -angle));
+                double d = w * .72;
+                new StructureBoxes(pose, buffers, light).box(-d, -half, -d, d, half, d, brace);
+                pose.popPose();
+            }
+            pose.popPose();
+        }
+        pose.popPose();
     }
 
     private static float ease(float t) {

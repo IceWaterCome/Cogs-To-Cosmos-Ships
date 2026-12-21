@@ -77,7 +77,7 @@ public class YardTest {
             h.assertTrue(copy.busy() && YardMenu.ready(copy.items), "lost job on save/load");
             h.assertTrue(snapshot.getInt("Elapsed")>0 && snapshot.getInt("Elapsed")<50, "bad progress");
             y.loadWithComponents(snapshot, regs);
-            h.setBlock(5, 7, 2, Blocks.GLOWSTONE);
+            h.setBlock(5, 7, 2, Blocks.SEA_LANTERN);
         });
         h.runAtTickTime(405, () -> h.assertTrue(inv.getItem(7).isEmpty(), "no pause"));
         h.runAtTickTime(460, () -> {

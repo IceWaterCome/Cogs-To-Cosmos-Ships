@@ -23,7 +23,7 @@ All three ships share fuel and upgrade rules. Run `python tools/kestrel.py` to r
 
 The shipyard builds ships. The separate Ship Dock installs upgrades. Existing ships remain usable.
 There are no crafting-table recipes for complete ships. Start with a Shipyard Controller (`ctcships:shipyard`),
-81 Dock Plating, 38 Gantry Frames (`ctcships:yard_frame`), four solid copper blocks and two glowstone.
+81 Dock Plating, 38 Gantry Frames (`ctcships:yard_frame`), four Ad Astra steel blocks and two sea lanterns.
 Place the controller facing the middle of the near edge. Its arrow points into the yard.
 
 ```
@@ -40,8 +40,8 @@ C===L===C  row 2
     ^      controller
 ```
 
-All 81 floor cells are plating, including the corners. C marks a copper foot with frames above it.
-F, = and | are frames. L marks glowstone. Leave the central seven lanes clear four blocks high.
+All 81 floor cells are plating, including the corners. C marks a steel foot with frames above it.
+F, = and | are frames. L marks a sea lantern. Leave the central seven lanes clear four blocks high.
 Click ? to see the layout. The status line points to the first missing block in world coordinates.
 
 Craft reusable plans with paper above and below the model material and blue dye on its left and right.

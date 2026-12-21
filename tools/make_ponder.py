@@ -102,11 +102,11 @@ def schematics():
                 for side, (dx, dy, dz) in SIDES.items()})
     for z in (2, 8):
         for x in (1, 9):
-            blocks[(x, 2, z)] = ('minecraft:copper_block', {})
+            blocks[(x, 2, z)] = ('ad_astra:steel_block', {})
             for y in range(3, 6):
                 blocks[(x, y, z)] = (f'{ID}:yard_frame', {})
         for x in range(1, 10):
-            blocks[(x, 6, z)] = ('minecraft:glowstone' if x == 5 else f'{ID}:yard_frame', {})
+            blocks[(x, 6, z)] = ('minecraft:sea_lantern' if x == 5 else f'{ID}:yard_frame', {})
     for x in (1, 9):
         for z in range(3, 8):
             blocks[(x, 6, z)] = (f'{ID}:yard_frame', {})
@@ -120,8 +120,8 @@ def schematics():
 SCENES = {
     'shipyard': (('Build a Shipyard', '搭建造船厂'), [
         ('Face into the yard when placing the console. Lay a full 9 by 9 deck of Dock Plating level with it.', '放置造船厂控制台时面朝厂内。同层铺满 9×9 船坞甲板，第一排中央紧贴控制台。'),
-        ('At both ends of rows 2 and 8, place a copper block and stack three Gantry Frames on it.', '在第 2 排和第 8 排的两端各放 1 个铜块，每个铜块上叠 3 个龙门框架。'),
-        ('At height 5, bridge both pairs with frames and a glowstone in the middle of each beam.', '甲板上方第 5 层，分别架起两道框架横梁，每道横梁正中用 1 块荧石。'),
+        ('At both ends of rows 2 and 8, place an Ad Astra steel block and stack three Gantry Frames on it.', '在第 2 排和第 8 排的两端各放 1 个钢块，每个钢块上叠 3 个龙门框架。'),
+        ('At height 5, bridge both pairs with frames and a sea lantern in the middle of each beam.', '甲板上方第 5 层，分别架起两道框架横梁，每道横梁正中用 1 块海晶灯。'),
         ('Join the beams with five frames per side. Keep the central seven lanes clear for assembly.', '两侧各用 5 个框架连接两道横梁。中间 7 列甲板上方保留 4 格净空。'),
         ('Insert a reusable blueprint, supply all six part types and press Build. Watch the gantry for 20 seconds.', '放入可重复使用的蓝图和六种部件，点击组装。龙门会在 20 秒内完成吊装。'),
         ('Collect the finished ship at the console. A damaged structure pauses construction until repaired.', '在控制台取走飞船。结构损坏时会暂停，修复后自动继续。'),

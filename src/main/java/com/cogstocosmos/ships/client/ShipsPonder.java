@@ -203,13 +203,13 @@ public final class ShipsPonder implements PonderPlugin {
             scene.idle(8);
         }
         scene.overlay().showText(100).placeNearTarget().attachKeyFrame()
-                .text("At both ends of rows 2 and 8, place a copper block and stack three Gantry Frames on it.").pointAt(util.vector().topOf(1, 2, 2));
+                .text("At both ends of rows 2 and 8, place an Ad Astra steel block and stack three Gantry Frames on it.").pointAt(util.vector().topOf(1, 2, 2));
         scene.idle(110);
         for (int z : new int[]{2, 8}) {
             scene.world().showSection(util.select().fromTo(1, 6, z, 9, 6, z), Direction.DOWN);
         }
         scene.overlay().showText(100).placeNearTarget().attachKeyFrame()
-                .text("At height 5, bridge both pairs with frames and a glowstone in the middle of each beam.").pointAt(util.vector().topOf(5, 6, 2));
+                .text("At height 5, bridge both pairs with frames and a sea lantern in the middle of each beam.").pointAt(util.vector().topOf(5, 6, 2));
         scene.idle(110);
         for (int x : new int[]{1, 9}) {
             scene.world().showSection(util.select().fromTo(x, 6, 3, x, 6, 7), Direction.DOWN);

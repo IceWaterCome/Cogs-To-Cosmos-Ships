@@ -104,7 +104,7 @@ public final class ModRegistries {
     public static final DeferredBlock<YardBlock> SHIPYARD =
             BLOCKS.register("shipyard", () -> new YardBlock(metal()));
     public static final DeferredBlock<Block> YARD_FRAME =
-            BLOCKS.register("yard_frame", () -> new Block(metal()));
+            BLOCKS.register("yard_frame", () -> new Block(metal().noOcclusion()));
     public static final DeferredItem<BlockItem> SHIPYARD_ITEM = ITEMS.registerSimpleBlockItem(SHIPYARD);
     public static final DeferredItem<BlockItem> FRAME_ITEM = ITEMS.registerSimpleBlockItem(YARD_FRAME);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<YardBlockEntity>> YARD_ENTITY =

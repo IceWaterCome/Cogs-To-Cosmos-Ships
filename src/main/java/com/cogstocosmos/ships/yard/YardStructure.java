@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -16,6 +18,7 @@ public final class YardStructure {
     public enum Part { READY, DECK, FOOT, FRAME, LAMP, CLEAR, OCCUPIED, UNLOADED }
     public record Cell(int x, int y, int z, Part part) {}
     public static final Cell READY = new Cell(0, 0, 0, Part.READY);
+    private static final ResourceLocation STEEL = ResourceLocation.fromNamespaceAndPath("ad_astra", "steel_block");
     private static final List<Cell> CELLS = layout();
 
     static List<Cell> layout() {
@@ -74,8 +77,8 @@ public final class YardStructure {
             Block block = switch (cell.part()) {
                 case DECK -> ModRegistries.DOCK_PLATING.get();
                 case FRAME -> ModRegistries.YARD_FRAME.get();
-                case FOOT -> Blocks.COPPER_BLOCK;
-                case LAMP -> Blocks.GLOWSTONE;
+                case FOOT -> BuiltInRegistries.BLOCK.get(STEEL);
+                case LAMP -> Blocks.SEA_LANTERN;
                 default -> Blocks.AIR;
             };
             var state = level.getBlockState(pos);
@@ -84,11 +87,7 @@ public final class YardStructure {
                 if (com.cogstocosmos.ships.structure.StructurePartBlockEntity.isPartOf(level, pos, console)) continue;
                 return cell;
             }
-            if (cell.part() == Part.FOOT && (state.is(Blocks.WAXED_COPPER_BLOCK)
-                    || state.is(Blocks.EXPOSED_COPPER) || state.is(Blocks.WEATHERED_COPPER)
-                    || state.is(Blocks.OXIDIZED_COPPER) || state.is(Blocks.WAXED_EXPOSED_COPPER)
-                    || state.is(Blocks.WAXED_WEATHERED_COPPER) || state.is(Blocks.WAXED_OXIDIZED_COPPER))) continue;
-            if (cell.part() == Part.CLEAR ? !state.isAir() : !state.is(block)) return cell;
+            if (cell.part() == Part.CLEAR ? !state.isAir() : block == Blocks.AIR || !state.is(block)) return cell;
         }
         if (!hall) return READY;
         AABB area = new AABB(console.relative(forward, 5).above()).inflate(4, 0, 4).expandTowards(0, 3, 0);
