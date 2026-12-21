@@ -196,5 +196,11 @@
   "ctcships.ponder.ship_navigation.text_6": "Forward, back or the descend key hand the controls back to you. So does anything in the autopilot's way",
   "ctcships.ponder.ship_navigation.text_7": "Private docks are listed only for their owner",
   "ctcships.ponder.tag.ships": "Spaceships",
-  "ctcships.ponder.tag.ships.description": "The ship, its dock and its upgrades"
+  "ctcships.ponder.tag.ships.description": "The ship, its dock and its upgrades",
+  "item.ctcships.ship_cockpit": "Ship Cockpit",
+  "item.ctcships.ship_wing": "Ship Wing",
+  "item.ctcships.ship_landing_gear": "Ship Landing Gear",
+  "item.ctcships.ship_engine": "Ship Engine",
+  "item.ctcships.ship_avionics": "Ship Avionics",
+  "item.ctcships.ship_hull_panel": "Ship Hull Panel"
 }

@@ -45,14 +45,25 @@ F, = and | are frames. L marks glowstone. Leave the central seven lanes clear fo
 Click ? to see the layout. The status line points to the first missing block in world coordinates.
 
 Craft reusable plans with paper above and below the model material and blue dye on its left and right.
-Each assembly needs 1 Ad Astra rocket nose cone, 2 rocket fins, 1 glass block, 2 steel engines,
-1 steel tank and 2 of the model material listed below.
 
-| Ship | Blueprint ID | Model material |
+| Ship | Blueprint ID | Model material | Hull panels per ship |
+| --- | --- | --- | ---: |
+| Kestrel | `ctcships:ship_blueprint` | Copper ingot | 4 |
+| Kingfisher | `ctcships:kingfisher_blueprint` | Oxidized copper block | 3 |
+| Iron Whale | `ctcships:ironwhale_blueprint` | Barrel | 8 |
+
+Every ship is assembled from the mod's own parts (`ModRegistries.SHIP_PARTS`, slot order of the yard): 1 cockpit,
+2 wings, 1 landing gear, 2 engines, 1 avionics and the hull panels of the table above. The parts are made at a
+crafting table from vanilla items only; `python tools/ship_parts.py` writes their textures, models, recipes and names.
+
+| Part | ID | Recipe (shaped) |
 | --- | --- | --- |
-| Kestrel | `ctcships:ship_blueprint` | Copper ingot |
-| Kingfisher | `ctcships:kingfisher_blueprint` | Oxidized copper block |
-| Iron Whale | `ctcships:ironwhale_blueprint` | Barrel |
+| Hull panel (x4) | `ship_hull_panel` | `III / CCC / III`: iron ingot, copper ingot |
+| Wing | `ship_wing` | `PP_ / IPP`: hull panel, iron ingot |
+| Cockpit | `ship_cockpit` | `GGG / GRG / PPP`: glass, redstone, hull panel |
+| Engine | `ship_engine` | `PIP / RFR / P_P`: hull panel, iron ingot, redstone, blast furnace |
+| Landing gear | `ship_landing_gear` | `PPP / I_I / I_I`: hull panel, iron ingot |
+| Avionics | `ship_avionics` | `GRG / RCR / PPP`: gold ingot, redstone, compass, hull panel |
 
 Insert the blueprint first. Shift-click parts or follow the six slot hints. Press Build for a 400-tick job.
 The gantry and the screen show the assembly. The menu may be closed. The controller chunk must tick.

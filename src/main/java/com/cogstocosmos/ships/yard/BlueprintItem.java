@@ -3,19 +3,16 @@ package com.cogstocosmos.ships.yard;
 import com.cogstocosmos.ships.registry.ModRegistries;
 import java.util.List;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 
 /** The blueprint itself determines the output. Neither the client nor item NBT specifies a result. */
 public final class BlueprintItem extends Item {
-    private static final String[] COMMON = {"ad_astra:rocket_nose_cone", "ad_astra:rocket_fin",
-            "minecraft:glass", "ad_astra:steel_engine", "ad_astra:steel_tank"};
-    public static final int PARTS = COMMON.length + 1;
+    /** Every ship takes the same six kinds of parts (ModRegistries.SHIP_PARTS); only the hull panel count differs. */
+    public static final int PARTS = 6;
+    private static final int WING = 1, ENGINE = 3, HULL_PANEL = 5;
     private final ModRegistries.ShipModel model;
 
     public BlueprintItem(ModRegistries.ShipModel model) {
@@ -28,19 +25,17 @@ public final class BlueprintItem extends Item {
     }
 
     public Item part(int index) {
-        if (index < COMMON.length) {
-            return BuiltInRegistries.ITEM.get(ResourceLocation.parse(COMMON[index]));
-        }
-        return switch (model.id()) {
-            case "kingfisher" -> Items.OXIDIZED_COPPER;
-            case "ironwhale" -> Items.BARREL;
-            default -> Items.COPPER_INGOT;
-        };
+        return ModRegistries.SHIP_PARTS.get(index).get();
     }
 
     public int required(int index) {
         return switch (index) {
-            case 1, 3, 5 -> 2;
+            case WING, ENGINE -> 2;
+            case HULL_PANEL -> switch (model.id()) {
+                case "kingfisher" -> 3;
+                case "ironwhale" -> 8;
+                default -> 4;
+            };
             default -> 1;
         };
     }

@@ -32,6 +32,10 @@ public final class YardRenderer implements BlockEntityRenderer<YardBlockEntity> 
         ShipMesh mesh = ShipMesh.get(yard.model());
         if (mesh == null) return;
         float t = yard.progress(partial);
+        // The light handed in is the console's own position, a solid block: dark. Light the hall from its middle
+        if (yard.getLevel() != null) {
+            light = net.minecraft.client.renderer.LevelRenderer.getLightColor(yard.getLevel(), yard.center().above(2));
+        }
         var delta = yard.center().subtract(yard.getBlockPos());
         pose.pushPose();
         pose.translate(delta.getX() + .5, 1, delta.getZ() + .5);

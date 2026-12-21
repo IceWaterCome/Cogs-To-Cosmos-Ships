@@ -52,7 +52,7 @@ public class YardTest {
             }
             inv.setItem(6, new ItemStack(Items.DIRT, 2));
             h.assertTrue(!y.action(false), "accepted wrong part");
-            inv.setItem(6, new ItemStack(plan.part(5), 2));
+            inv.setItem(6, new ItemStack(plan.part(5), plan.required(5)));
             var fault = YardStructure.check(h.getLevel(), h.absolutePos(pos), y.forward());
             h.assertTrue(y.action(false), "did not start "+fault);
             h.assertTrue(!y.action(false), "duplicate start");

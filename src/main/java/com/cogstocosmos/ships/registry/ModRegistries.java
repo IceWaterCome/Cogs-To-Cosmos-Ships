@@ -101,6 +101,12 @@ public final class ModRegistries {
             () -> IMenuTypeExtension.create(YardMenu::fromNetwork));
     public static final List<DeferredItem<BlueprintItem>> BLUEPRINTS = SHIPS.stream()
             .map(model -> ITEMS.register(model.id() + "_blueprint", () -> new BlueprintItem(model))).toList();
+    /**
+     * Ship parts: made at a crafting table, put together in the shipyard. The order is the order of the yard's
+     * part slots (BlueprintItem.part).
+     */
+    public static final List<DeferredItem<Item>> SHIP_PARTS = java.util.stream.Stream.of("ship_cockpit", "ship_wing",
+            "ship_landing_gear", "ship_engine", "ship_avionics", "ship_hull_panel").map(ITEMS::registerSimpleItem).toList();
 
     /** The dock's console; see DockBlock for the multiblock's shape. */
     public static final DeferredBlock<DockBlock> SHIP_DOCK = BLOCKS.register("ship_dock", () -> new DockBlock(metal()));
@@ -168,6 +174,7 @@ public final class ModRegistries {
             event.accept(SHIPYARD_ITEM.get());
             event.accept(FRAME_ITEM.get());
             BLUEPRINTS.forEach(bp -> event.accept(bp.get()));
+            SHIP_PARTS.forEach(part -> event.accept(part.get()));
             event.accept(SHIP_DOCK_ITEM.get());
             event.accept(DOCK_PLATING_ITEM.get());
             LAUNCH_THRUSTERS.forEach(thruster -> event.accept(thruster.get()));

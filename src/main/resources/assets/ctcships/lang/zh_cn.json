@@ -196,5 +196,11 @@
   "ctcships.ponder.ship_navigation.text_6": "按前进、后退或下降键可以随时接管。路上有遮挡时自动驾驶也会交还控制",
   "ctcships.ponder.ship_navigation.text_7": "私人船坞只有主人能在列表里看到",
   "ctcships.ponder.tag.ships": "飞船",
-  "ctcships.ponder.tag.ships.description": "飞船、船坞和飞船升级"
+  "ctcships.ponder.tag.ships.description": "飞船、船坞和飞船升级",
+  "item.ctcships.ship_cockpit": "飞船驾驶舱",
+  "item.ctcships.ship_wing": "飞船机翼",
+  "item.ctcships.ship_landing_gear": "飞船起落架",
+  "item.ctcships.ship_engine": "飞船引擎",
+  "item.ctcships.ship_avionics": "飞船航电系统",
+  "item.ctcships.ship_hull_panel": "飞船船体板"
 }

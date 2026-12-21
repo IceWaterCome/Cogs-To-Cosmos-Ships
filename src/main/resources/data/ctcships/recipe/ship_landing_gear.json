@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "I I",
+    "I I"
+  ],
+  "key": {
+    "P": {
+      "item": "ctcships:ship_hull_panel"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "ctcships:ship_landing_gear",
+    "count": 1
+  }
+}
