@@ -88,6 +88,19 @@ public final class ModRegistries {
                 .requiresCorrectToolForDrops().sound(SoundType.METAL);
     }
 
+    /** Invisible stand-in for the blocks of a finished shipyard or dock; it has no item. */
+    public static final DeferredBlock<com.cogstocosmos.ships.structure.StructurePartBlock> STRUCTURE_PART =
+            BLOCKS.register("structure_part", () -> new com.cogstocosmos.ships.structure.StructurePartBlock(
+                    BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL)
+                            .noOcclusion().isViewBlocking((state, level, pos) -> false)
+                            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                            .lightLevel(state -> state.getValue(
+                                    com.cogstocosmos.ships.structure.StructurePartBlock.LIT) ? 15 : 0)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<
+            com.cogstocosmos.ships.structure.StructurePartBlockEntity>> STRUCTURE_PART_ENTITY =
+            BLOCK_ENTITIES.register("structure_part", () -> BlockEntityType.Builder.of(
+                    com.cogstocosmos.ships.structure.StructurePartBlockEntity::new, STRUCTURE_PART.get()).build(null));
+
     public static final DeferredBlock<YardBlock> SHIPYARD =
             BLOCKS.register("shipyard", () -> new YardBlock(metal()));
     public static final DeferredBlock<Block> YARD_FRAME =

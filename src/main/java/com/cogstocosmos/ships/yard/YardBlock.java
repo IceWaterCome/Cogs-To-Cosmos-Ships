@@ -27,10 +27,13 @@ public class YardBlock extends BaseEntityBlock {
     public static final MapCodec<YardBlock> CODEC = simpleCodec(YardBlock::new);
     /** Direction from the console to the pad. */
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    /** True while the yard is complete and fused into one structure; kept up to date by the block entity. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty FORMED =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("formed");
 
     public YardBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(FORMED, false));
     }
 
     @Override
@@ -40,7 +43,7 @@ public class YardBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, FORMED);
     }
 
     @Override
@@ -79,6 +82,7 @@ public class YardBlock extends BaseEntityBlock {
         if (!state.is(after.getBlock()) && level instanceof ServerLevel
                 && level.getBlockEntity(pos) instanceof YardBlockEntity yard) {
             net.minecraft.world.Containers.dropContents(level, pos, yard.items);
+            yard.restoreParts(state);
         }
         super.onRemove(state, level, pos, after, moving);
     }

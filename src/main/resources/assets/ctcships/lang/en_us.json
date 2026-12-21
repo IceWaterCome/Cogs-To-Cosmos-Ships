@@ -202,5 +202,6 @@
   "item.ctcships.ship_landing_gear": "Ship Landing Gear",
   "item.ctcships.ship_engine": "Ship Engine",
   "item.ctcships.ship_avionics": "Ship Avionics",
-  "item.ctcships.ship_hull_panel": "Ship Hull Panel"
+  "item.ctcships.ship_hull_panel": "Ship Hull Panel",
+  "block.ctcships.structure_part": "Structure Part"
 }

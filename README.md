@@ -244,6 +244,21 @@ the mod still runs without Create. `python tools/make_ponder.py` writes the two 
 the ones in `ShipsPonder`. To look at a scene in the dev client: Create's jar in `run/mods/`, then
 `/ponder ctcships:<item>` (an item id, not a scene id).
 
+## Fused structures
+
+A complete shipyard or ship dock fuses into one structure, the way Oritech's machines take their cores in. The
+console checks once a second; when every block is in place, the blocks become invisible, solid
+`ctcships:structure_part` blocks (`structure/StructurePartBlock`, no item) that remember what they replaced, and
+the console draws the whole structure as one model (`client/YardRenderer`, `client/DockRenderer`, boxes from
+`client/StructureBoxes`). The console's `formed` block state drives a 50-tick forming animation on the client:
+the yard's legs grow, its rails close and the crane rolls in; the dock's guide pylons rise and its running lights
+come on around the pad. A fused yard keeps its crane parked and runs guide lights down the hall; a fused dock
+circles its edge lights.
+
+Breaking any part drops the block it replaced and turns the rest back into ordinary blocks, as does breaking the
+console; putting the block back fuses the structure again. Docks and yards built before this version fuse on their
+own when their chunk loads.
+
 ## Fuel
 
 The ship hovers and flies everywhere without an upgrade and without burning fuel (the anti-gravity engine of

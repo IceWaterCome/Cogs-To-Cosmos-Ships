@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
  * Checks the pad, keeps the dock in the level's dock list, finds the ship standing on the pad, and remembers who
  * placed the console and whether the dock is public.
  */
-public class DockBlockEntity extends BlockEntity {
+public class DockBlockEntity extends BlockEntity implements com.cogstocosmos.ships.structure.FusedStructure {
     /** Nine rows of 5,7,9,9,9,9,9,7,5 plates and four raised guide posts. */
     public static final int PAD_RADIUS = 4;
     public static final int PAD_BLOCKS = 69 + 4;
@@ -35,6 +35,44 @@ public class DockBlockEntity extends BlockEntity {
     /** Public docks can be found and used by everyone; private ones (the default) only by the owner. */
     private boolean open;
     private String customName = "";
+    private final FormClock formClock = new FormClock();
+
+    /** Client: progress of the forming animation, 0..1; 0 while the dock is incomplete. */
+    public float formProgress(float partial) {
+        return level == null ? 0 : formClock.progress(level, getBlockState().getValue(DockBlock.FORMED), partial);
+    }
+
+    /** Every position of the pad: the octagon on the console's level and the four markers on top of it. */
+    public static java.util.List<BlockPos> padBlocks(BlockPos console, BlockState state) {
+        BlockPos centre = padCentre(console, state);
+        java.util.List<BlockPos> positions = new java.util.ArrayList<>(PAD_BLOCKS);
+        for (int dx = -PAD_RADIUS; dx <= PAD_RADIUS; dx++) {
+            for (int dz = -PAD_RADIUS; dz <= PAD_RADIUS; dz++) {
+                if (Math.abs(dx) + Math.abs(dz) > 6) {
+                    continue;
+                }
+                positions.add(centre.offset(dx, 0, dz));
+                if (Math.abs(dx) == 3 && Math.abs(dz) == 3) {
+                    positions.add(centre.offset(dx, 1, dz));
+                }
+            }
+        }
+        return positions;
+    }
+
+    @Override
+    public void unfuse() {
+        restoreParts(getBlockState());
+        refresh();
+    }
+
+    /** Turns the fused pad back into plating; the state is the console's (it may already be gone from the world). */
+    void restoreParts(BlockState console) {
+        if (level instanceof ServerLevel serverLevel) {
+            com.cogstocosmos.ships.structure.StructurePartBlockEntity.restore(serverLevel, worldPosition,
+                    padBlocks(worldPosition, console));
+        }
+    }
 
     public DockBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistries.DOCK_BLOCK_ENTITY.get(), pos, state);
@@ -80,19 +118,12 @@ public class DockBlockEntity extends BlockEntity {
         if (level == null) {
             return 0;
         }
-        BlockPos centre = padCentre();
         int count = 0;
-        for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-PAD_RADIUS, 0, -PAD_RADIUS),
-                centre.offset(PAD_RADIUS, 0, PAD_RADIUS))) {
-            int dx = Math.abs(pos.getX() - centre.getX());
-            int dz = Math.abs(pos.getZ() - centre.getZ());
-            if (dx + dz > 6) {
-                continue;
-            }
-            if (dx == 3 && dz == 3 && level.getBlockState(pos.above()).is(ModRegistries.DOCK_PLATING.get())) {
-                count++;
-            }
-            if (level.getBlockState(pos).is(ModRegistries.DOCK_PLATING.get())) {
+        for (BlockPos pos : padBlocks(worldPosition, getBlockState())) {
+            BlockState state = level.getBlockState(pos);
+            // A fused pad: its plates are structure parts of this console
+            if (state.is(ModRegistries.DOCK_PLATING.get()) || state.is(ModRegistries.STRUCTURE_PART.get())
+                    && com.cogstocosmos.ships.structure.StructurePartBlockEntity.isPartOf(level, pos, worldPosition)) {
                 count++;
             }
         }
@@ -105,8 +136,20 @@ public class DockBlockEntity extends BlockEntity {
             return getBlockState().getValue(DockBlock.FORMED);
         }
         boolean formed = countPlating() == PAD_BLOCKS;
+        if (formed) {
+            // Fuses the pad into one structure (a no-op for plates that are parts already)
+            com.cogstocosmos.ships.structure.StructurePartBlockEntity.fuse(serverLevel, worldPosition,
+                    padBlocks(worldPosition, getBlockState()));
+        }
         if (getBlockState().getValue(DockBlock.FORMED) != formed) {
             level.setBlockAndUpdate(worldPosition, getBlockState().setValue(DockBlock.FORMED, formed));
+            if (formed) {
+                BlockPos centre = padCentre();
+                serverLevel.playSound(null, centre, net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE,
+                        net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.3F);
+                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+                        centre.getX() + 0.5, centre.getY() + 1.3, centre.getZ() + 0.5, 50, 3.5, 0.3, 3.5, 0.05);
+            }
         }
         DockSavedData data = DockSavedData.get(serverLevel);
         if (formed) {

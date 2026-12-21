@@ -90,6 +90,7 @@ public final class ShipsClient {
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModRegistries.YARD_ENTITY.get(), YardRenderer::new);
+        event.registerBlockEntityRenderer(ModRegistries.DOCK_BLOCK_ENTITY.get(), DockRenderer::new);
         for (var model : ModRegistries.SHIPS) {
             event.registerEntityRenderer(model.entity().get(), context -> new ShipRenderer(context, model.id()));
         }

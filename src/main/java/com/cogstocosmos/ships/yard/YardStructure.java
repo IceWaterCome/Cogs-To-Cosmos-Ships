@@ -48,8 +48,27 @@ public final class YardStructure {
         return console.relative(forward, 5 + cell.z()).relative(forward.getClockWise(), cell.x()).above(cell.y());
     }
 
-    public static Cell check(Level level, BlockPos console, Direction forward) {
+    /** Where the yard's own blocks stand: everything but the space that has to stay clear. */
+    public static List<BlockPos> blocks(BlockPos console, Direction forward) {
+        List<BlockPos> positions = new ArrayList<>();
         for (Cell cell : CELLS) {
+            if (cell.part() != Part.CLEAR) positions.add(at(console, forward, cell));
+        }
+        return positions;
+    }
+
+    /** All of the yard's own blocks are in place (as blocks or as fused parts), whatever stands in the hall. */
+    public static boolean built(Level level, BlockPos console, Direction forward) {
+        return check(level, console, forward, false).part() == Part.READY;
+    }
+
+    public static Cell check(Level level, BlockPos console, Direction forward) {
+        return check(level, console, forward, true);
+    }
+
+    private static Cell check(Level level, BlockPos console, Direction forward, boolean hall) {
+        for (Cell cell : CELLS) {
+            if (!hall && cell.part() == Part.CLEAR) continue;
             BlockPos pos = at(console, forward, cell);
             if (!level.hasChunkAt(pos)) return new Cell(cell.x(), cell.y(), cell.z(), Part.UNLOADED);
             Block block = switch (cell.part()) {
@@ -60,12 +79,18 @@ public final class YardStructure {
                 default -> Blocks.AIR;
             };
             var state = level.getBlockState(pos);
+            // A fused yard: its blocks are structure parts of this console
+            if (cell.part() != Part.CLEAR && state.is(ModRegistries.STRUCTURE_PART.get())) {
+                if (com.cogstocosmos.ships.structure.StructurePartBlockEntity.isPartOf(level, pos, console)) continue;
+                return cell;
+            }
             if (cell.part() == Part.FOOT && (state.is(Blocks.WAXED_COPPER_BLOCK)
                     || state.is(Blocks.EXPOSED_COPPER) || state.is(Blocks.WEATHERED_COPPER)
                     || state.is(Blocks.OXIDIZED_COPPER) || state.is(Blocks.WAXED_EXPOSED_COPPER)
                     || state.is(Blocks.WAXED_WEATHERED_COPPER) || state.is(Blocks.WAXED_OXIDIZED_COPPER))) continue;
             if (cell.part() == Part.CLEAR ? !state.isAir() : !state.is(block)) return cell;
         }
+        if (!hall) return READY;
         AABB area = new AABB(console.relative(forward, 5).above()).inflate(4, 0, 4).expandTowards(0, 3, 0);
         return level.getEntitiesOfClass(ShipEntity.class, area).isEmpty() ? READY : new Cell(0, 1, 0, Part.OCCUPIED);
     }

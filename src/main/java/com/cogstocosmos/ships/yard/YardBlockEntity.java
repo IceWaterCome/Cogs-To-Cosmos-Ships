@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-public final class YardBlockEntity extends BlockEntity {
+public final class YardBlockEntity extends BlockEntity implements com.cogstocosmos.ships.structure.FusedStructure {
     public static final int DURATION = 400;
     public static final int OUTPUT = BlueprintItem.PARTS + 1;
     final SimpleContainer items = new SimpleContainer(OUTPUT + 1);
@@ -34,6 +34,7 @@ public final class YardBlockEntity extends BlockEntity {
     private boolean assembling;
     private boolean needsCheck = true;
     private long lastSync;
+    private final FormClock formClock = new FormClock();
 
     public YardBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistries.YARD_ENTITY.get(), pos, state);
@@ -73,6 +74,42 @@ public final class YardBlockEntity extends BlockEntity {
         return Math.min(1f, (elapsed + animation) / DURATION);
     }
 
+    public boolean fused() {
+        return getBlockState().getValue(YardBlock.FORMED);
+    }
+
+    /** Client: progress of the forming animation, 0..1; 0 while the yard is not fused. */
+    public float formProgress(float partial) {
+        return level == null ? 0 : formClock.progress(level, fused(), partial);
+    }
+
+    /** Fuses the yard into one structure as soon as all of its blocks are in place. */
+    private void maintain(ServerLevel server) {
+        if (fused() || !YardStructure.built(server, worldPosition, forward())) return;
+        com.cogstocosmos.ships.structure.StructurePartBlockEntity.fuse(server, worldPosition,
+                YardStructure.blocks(worldPosition, forward()));
+        server.setBlockAndUpdate(worldPosition, getBlockState().setValue(YardBlock.FORMED, true));
+        server.playSound(null, center(), SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, .8f, 1.3f);
+        server.sendParticles(ParticleTypes.ELECTRIC_SPARK, center().getX() + .5, center().getY() + 3,
+                center().getZ() + .5, 60, 3.5, 1.5, 3.5, .05);
+    }
+
+    @Override
+    public void unfuse() {
+        if (!(level instanceof ServerLevel server) || !fused()) return;
+        server.setBlockAndUpdate(worldPosition, getBlockState().setValue(YardBlock.FORMED, false));
+        restoreParts(getBlockState());
+        needsCheck = true;
+    }
+
+    /** Turns the fused parts back into blocks; the state is the console's (it may already be gone from the world). */
+    void restoreParts(BlockState console) {
+        if (level instanceof ServerLevel server) {
+            com.cogstocosmos.ships.structure.StructurePartBlockEntity.restore(server, worldPosition,
+                    YardStructure.blocks(worldPosition, console.getValue(YardBlock.FACING)));
+        }
+    }
+
     private void updateView() {
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
@@ -107,7 +144,9 @@ public final class YardBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, YardBlockEntity yard) {
-        if (level instanceof ServerLevel server && yard.busy()) yard.advance(server);
+        if (!(level instanceof ServerLevel server)) return;
+        if (Math.floorMod(level.getGameTime() + pos.asLong(), 20) == 0) yard.maintain(server);
+        if (yard.busy()) yard.advance(server);
     }
 
     private void advance(ServerLevel server) {

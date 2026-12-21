@@ -4,6 +4,7 @@
     "ctcships:dock_plating",
     "ctcships:ship_dock",
     "ctcships:shipyard",
-    "ctcships:yard_frame"
+    "ctcships:yard_frame",
+    "ctcships:structure_part"
   ]
 }

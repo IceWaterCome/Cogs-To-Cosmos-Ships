@@ -202,5 +202,6 @@
   "item.ctcships.ship_landing_gear": "飞船起落架",
   "item.ctcships.ship_engine": "飞船引擎",
   "item.ctcships.ship_avionics": "飞船航电系统",
-  "item.ctcships.ship_hull_panel": "飞船船体板"
+  "item.ctcships.ship_hull_panel": "飞船船体板",
+  "block.ctcships.structure_part": "结构部件"
 }

@@ -105,6 +105,9 @@ public class DockBlock extends BaseEntityBlock {
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
             DockSavedData.get(serverLevel).remove(pos);
+            if (level.getBlockEntity(pos) instanceof DockBlockEntity dock) {
+                dock.restoreParts(state);
+            }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
