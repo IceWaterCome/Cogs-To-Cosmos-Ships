@@ -61,6 +61,8 @@ public final class ShipsClient {
     /** Camera type before boarding, restored on leaving; null while not in a ship. */
     @Nullable
     private static CameraType cameraBeforeBoarding;
+    /** The view the pilot last used in a ship (F5 switches): boarding starts with it again. */
+    private static CameraType cameraInShip = CameraType.THIRD_PERSON_BACK;
 
     public ShipsClient(IEventBus modBus) {
         modBus.addListener(ShipsClient::registerRenderers);
@@ -70,6 +72,7 @@ public final class ShipsClient {
         NeoForge.EVENT_BUS.addListener(ShipsClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(ShipsClient::onCameraDistance);
         NeoForge.EVENT_BUS.addListener(ShipsClient::hidePilot);
+        NeoForge.EVENT_BUS.addListener(ShipsClient::hideHand);
         ShipEntity.inputReader = ShipsClient::readInput;
         com.cogstocosmos.ships.network.DockListPayload.clientHandler =
                 payload -> Minecraft.getInstance().setScreen(new DockSelectScreen(payload));
@@ -107,6 +110,14 @@ public final class ShipsClient {
         }
     }
 
+    /** First person in a ship looks out from the cockpit: no hand, no held item. */
+    private static void hideHand(net.neoforged.neoforge.client.event.RenderHandEvent event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && player.getVehicle() instanceof ShipEntity) {
+            event.setCanceled(true);
+        }
+    }
+
     private static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModRegistries.SHIP_MENU.get(), ShipScreen::new);
         event.register(ModRegistries.DOCK_MENU.get(), DockScreen::new);
@@ -140,12 +151,13 @@ public final class ShipsClient {
 
         if (inShip && cameraBeforeBoarding == null) {
             cameraBeforeBoarding = mc.options.getCameraType();
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.options.setCameraType(cameraInShip);
             mc.gui.setOverlayMessage(Component.translatable("hud.ctcships.boarded",
                     LEAVE.getTranslatedKeyMessage(), INVENTORY.getTranslatedKeyMessage(),
                     DESCEND.getTranslatedKeyMessage(), TRAVEL.getTranslatedKeyMessage()), false);
 
         } else if (!inShip && cameraBeforeBoarding != null) {
+            cameraInShip = mc.options.getCameraType();
             mc.options.setCameraType(cameraBeforeBoarding);
             cameraBeforeBoarding = null;
         }

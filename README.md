@@ -102,6 +102,11 @@ and runs in `build/yard-run`. Check the Minecraft test report for a passed test.
 | J (`key.ctcships.find_dock`) | Dock list: docks close by and on the ship's coordinate cards; choosing one starts the dock autopilot |
 | F (`key.ctcships.travel`) | Launch to space; again during the climb: cancel; at the top: reopen the planet selection |
 
+Boarding switches to the third-person view behind the ship. F5 (the vanilla perspective key) switches to first
+person: the camera then sits just above the canopy (`ShipEntity.cockpitEye`, an eye point measured on each model,
+set by `mixin/client/CameraMixin`) and turns and rolls with the hull, so the nose stays in view and the model is not
+in the way; the hand is not drawn. The ship remembers the view you last flew in.
+
 There is no climb/descend key: point the nose up to climb. Space and Shift do nothing in the ship (Shift does not
 dismount). With no key held the ship coasts to a stop and hovers. Flying uses no fuel, on any planet: only a launch to space does. An empty ship in
 the air (the pilot left) comes level and sinks until it stands on the ground.

@@ -1094,6 +1094,27 @@ public class ShipEntity extends Entity {
         return new Quaternionf(prevOrientation).slerp(orientation, partialTick);
     }
 
+    /**
+     * Where the first-person camera sits: just above the canopy, in front of its highest point, so the nose is in
+     * view and nothing of the hull is in the way. Ship space (blocks; y from the bottom of the hull, z towards the
+     * nose), measured on each model.
+     */
+    private Vector3f cockpitOffset() {
+        return switch (modelId()) {
+            case "kingfisher" -> new Vector3f(0, 2.22F, -0.25F);
+            case "ironwhale" -> new Vector3f(0, 2.62F, 1.6F);
+            default -> new Vector3f(0, 2.5F, 0.4F);
+        };
+    }
+
+    /** The first-person eye point in the world. It follows the hull the way the renderer draws it, lean included. */
+    public Vec3 cockpitEye(float partialTick) {
+        Vector3f offset = cockpitOffset().sub(0, MODEL_PIVOT, 0);
+        offset.rotateZ((float) Math.toRadians(visualRoll(partialTick)));
+        renderOrientation(partialTick).transform(offset);
+        return getPosition(partialTick).add(offset.x, offset.y + MODEL_PIVOT, offset.z);
+    }
+
     /** A ship-space direction in world space. */
     public Vec3 axis(float x, float y, float z) {
         Vector3f v = orientation.transform(new Vector3f(x, y, z));

@@ -9,6 +9,7 @@
     "adastra.PlanetsMenuMixin"
   ],
   "client": [
+    "client.CameraMixin",
     "client.EntityTurnMixin"
   ],
   "injectors": {
